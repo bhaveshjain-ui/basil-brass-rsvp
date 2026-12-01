@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1220" width="1640" height="1220" font-family="Poppins, Segoe UI, Arial, sans-serif">
+<defs>
+<style>
+.bt{font-size:13.5px;font-weight:700;fill:#0b1020}
+.bd{font-size:11.5px;fill:#475569}
+.hb{font-size:10.5px;font-weight:700;fill:#fff}
+.ch{font-size:15px;font-weight:800;fill:#fff;letter-spacing:.08em}
+.rl{font-size:12px;font-weight:700;fill:#64748b;letter-spacing:.06em}
+.lt{font-size:13px;font-weight:700;fill:#0b1020}
+.ld{font-size:11.5px;fill:#475569}
+</style>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4338ca"/><stop offset=".5" stop-color="#7c3aed"/><stop offset="1" stop-color="#be185d"/></linearGradient>
+</defs>
+<rect width="1640" height="1220" fill="#ffffff"/>
+<rect x="0" y="0" width="1640" height="78" fill="url(#bg)"/>
+<text x="30" y="36" style="font-size:24px;font-weight:800;fill:#fff">Basil &amp; Brass RSVP: component map</text>
+<text x="30" y="60" style="font-size:13px;fill:#e0e7ff">Trigger &#8594; Input &#8594; Processing &#8594; API / services &#8594; Output, with every point where a person must check or act</text>
+<rect x="1390" y="22" width="220" height="34" rx="17" fill="#fff"/>
+<rect x="1400" y="31" width="16" height="16" rx="5" fill="#ea580c"/>
+<text x="1426" y="44" style="font-size:12.5px;font-weight:700;fill:#0b1020">= human must check / act</text>
+<rect x="30" y="96" width="290" height="38" rx="12" fill="#4f46e5"/>
+<text x="175.0" y="121" text-anchor="middle" class="ch">TRIGGER</text>
+<path d="M323 115 L337 115" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="96" width="290" height="38" rx="12" fill="#7c3aed"/>
+<text x="485.0" y="121" text-anchor="middle" class="ch">INPUT</text>
+<path d="M633 115 L647 115" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="96" width="290" height="38" rx="12" fill="#c026d3"/>
+<text x="795.0" y="121" text-anchor="middle" class="ch">PROCESSING</text>
+<path d="M943 115 L957 115" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="96" width="290" height="38" rx="12" fill="#0e7490"/>
+<text x="1105.0" y="121" text-anchor="middle" class="ch">API / SERVICES</text>
+<path d="M1253 115 L1267 115" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="96" width="290" height="38" rx="12" fill="#15803d"/>
+<text x="1415.0" y="121" text-anchor="middle" class="ch">OUTPUT</text>
+<text x="30" y="166" class="rl">1  SET UP THE EVENT</text>
+<rect x="30" y="178" width="290" height="98" rx="14" fill="#eef2ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="44" y="202" class="bt">Host uploads the roster</text>
+<text x="44" y="221" class="bd">Excel .xlsx, one event per file</text>
+<path d="M321 227.0 L339 227.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="178" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="202" class="bt">Roster file</text>
+<text x="354" y="221" class="bd">Guests sheet + Event sheet (official</text>
+<text x="354" y="235" class="bd">template columns)</text>
+<path d="M631 227.0 L649 227.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="178" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#ea580c" stroke-width="3"/>
+<text x="664" y="202" class="bt">Validate the file</text>
+<text x="664" y="221" class="bd">Headers, emails, VIP yes/no, capacity,</text>
+<text x="664" y="235" class="bd">duplicate IDs. Bad file = rejected with</text>
+<text x="664" y="249" class="bd">reasons</text>
+<rect x="828" y="167" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="880" y="183" text-anchor="middle" class="hb">HUMAN CHECK 1</text>
+<path d="M941 227.0 L959 227.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="178" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="202" class="bt">POST /api/validate,</text>
+<text x="974" y="219" class="bt">/api/events</text>
+<text x="974" y="238" class="bd">FastAPI on Vercel  &gt;  Neon Postgres</text>
+<path d="M1251 227.0 L1269 227.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="178" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1284" y="202" class="bt">Event + guests saved</text>
+<text x="1284" y="221" class="bd">All guests PENDING. Nothing emailed yet</text>
+<text x="30" y="292" class="rl">2  INVITE</text>
+<rect x="30" y="304" width="290" height="98" rx="14" fill="#eef2ff" stroke="#ea580c" stroke-width="3"/>
+<text x="44" y="328" class="bt">Host clicks Send invitations</text>
+<text x="44" y="347" class="bd">Manual start, never automatic</text>
+<rect x="208" y="293" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="260" y="309" text-anchor="middle" class="hb">HUMAN CHECK 2</text>
+<path d="M321 353.0 L339 353.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="304" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="328" class="bt">Saved guests + event settings</text>
+<text x="354" y="347" class="bd">RSVP window, reminder gap, capacity</text>
+<path d="M631 353.0 L649 353.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="304" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="664" y="328" class="bt">Build one invitation per guest</text>
+<text x="664" y="347" class="bd">Claim-then-send, so nobody is emailed</text>
+<text x="664" y="361" class="bd">twice</text>
+<path d="M941 353.0 L959 353.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="304" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="328" class="bt">POST /api/event/invitations</text>
+<text x="974" y="347" class="bd">Resend API sends the email (allow-list</text>
+<text x="974" y="361" class="bd">while testing)</text>
+<path d="M1251 353.0 L1269 353.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="304" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1284" y="328" class="bt">Invitation emails + email log</text>
+<text x="1284" y="347" class="bd">Subject starts [EVENT_ID]. RSVP window</text>
+<text x="1284" y="361" class="bd">starts</text>
+<text x="30" y="418" class="rl">3  COLLECT REPLIES</text>
+<rect x="30" y="430" width="290" height="98" rx="14" fill="#eef2ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="44" y="454" class="bt">Guest replies by email</text>
+<text x="44" y="473" class="bd">Any time inside the RSVP window</text>
+<path d="M321 479.0 L339 479.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="430" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="454" class="bt">Free-text reply</text>
+<text x="354" y="473" class="bd">&#x27;Yes, bringing my wife, vegetarian&#x27;</text>
+<text x="354" y="487" class="bd">(English / Hinglish)</text>
+<path d="M631 479.0 L649 479.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="430" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#ea580c" stroke-width="3"/>
+<text x="664" y="454" class="bt">Match, then interpret</text>
+<text x="664" y="473" class="bd">Match by thread or [EVENT_ID] + sender.</text>
+<text x="664" y="487" class="bd">Rules + safety guards: YES / NO /</text>
+<text x="664" y="501" class="bd">UNCLEAR / STOP, +1, dietary</text>
+<rect x="828" y="419" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="880" y="435" text-anchor="middle" class="hb">HUMAN CHECK 3</text>
+<path d="M941 479.0 L959 479.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="430" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="454" class="bt">Inbox: simulated now, IMAP</text>
+<text x="974" y="471" class="bt">later</text>
+<text x="974" y="490" class="bd">POST /api/inbox/simulate. Neon stores</text>
+<text x="974" y="504" class="bd">replies</text>
+<path d="M1251 479.0 L1269 479.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="430" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1284" y="454" class="bt">Guest status + Replies tab</text>
+<text x="1284" y="473" class="bd">Unmatched replies listed, applied to</text>
+<text x="1284" y="487" class="bd">nobody</text>
+<text x="30" y="544" class="rl">4  FOLLOW UP</text>
+<rect x="30" y="556" width="290" height="98" rx="14" fill="#eef2ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="44" y="580" class="bt">Scheduler tick every 5 minutes</text>
+<text x="44" y="599" class="bd">GitHub Actions calls /api/cron/tick</text>
+<text x="44" y="613" class="bd">(Bearer secret)</text>
+<path d="M321 605.0 L339 605.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="556" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="580" class="bt">Guest statuses + app clock</text>
+<text x="354" y="599" class="bd">Who is silent, unclear, how many sent</text>
+<path d="M631 605.0 L649 605.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="556" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="664" y="580" class="bt">Reminders and clarification</text>
+<text x="664" y="599" class="bd">Max 2 reminders, 1 clarification, never</text>
+<text x="664" y="613" class="bd">repeated</text>
+<path d="M941 605.0 L959 605.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="556" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="580" class="bt">Resend API  +  Neon</text>
+<text x="974" y="599" class="bd">Rows claimed first, so repeat runs are</text>
+<text x="974" y="613" class="bd">safe</text>
+<path d="M1251 605.0 L1269 605.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="556" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1284" y="580" class="bt">Reminder / clarification</text>
+<text x="1284" y="597" class="bt">emails</text>
+<text x="1284" y="616" class="bd">Unclear after clarification = Declined</text>
+<text x="1284" y="630" class="bd">(tagged)</text>
+<text x="30" y="670" class="rl">5  CLOSE THE WINDOW</text>
+<rect x="30" y="682" width="290" height="98" rx="14" fill="#eef2ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="44" y="706" class="bt">RSVP window closes</text>
+<text x="44" y="725" class="bd">Decided by the clock, not by a person</text>
+<path d="M321 731.0 L339 731.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="682" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="706" class="bt">Final replies + capacity</text>
+<text x="354" y="725" class="bd">Plus-ones take seats; VIP flags</text>
+<path d="M631 731.0 L649 731.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="682" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="664" y="706" class="bt">Allocate seats (final, stored)</text>
+<text x="664" y="725" class="bd">VIPs first, then by first YES. Party</text>
+<text x="664" y="739" class="bd">that does not fit = waitlisted whole</text>
+<path d="M941 731.0 L959 731.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="682" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="706" class="bt">Resend API, host only</text>
+<text x="974" y="725" class="bd">Caterer is never contacted</text>
+<path d="M1251 731.0 L1269 731.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="682" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1284" y="706" class="bt">[ID] Final headcount + [ID]</text>
+<text x="1284" y="723" class="bt">ESCALATION [GUEST_ID]</text>
+<text x="1284" y="742" class="bd">Plus waitlist notices to guests</text>
+<text x="30" y="796" class="rl">6  AFTER THE CLOSE</text>
+<rect x="30" y="808" width="290" height="98" rx="14" fill="#eef2ff" stroke="#ea580c" stroke-width="3"/>
+<text x="44" y="832" class="bt">Host receives the report</text>
+<text x="44" y="851" class="bd">Email to the host&#x27;s inbox</text>
+<rect x="208" y="797" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="260" y="813" text-anchor="middle" class="hb">HUMAN CHECK 4</text>
+<path d="M321 857.0 L339 857.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="340" y="808" width="290" height="98" rx="14" fill="#f5f3ff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="354" y="832" class="bt">Final headcount email</text>
+<text x="354" y="851" class="bd">G001 | ATTENDING | 2, total, dietary</text>
+<text x="354" y="865" class="bd">counts</text>
+<path d="M631 857.0 L649 857.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="650" y="808" width="290" height="98" rx="14" fill="#fdf4ff" stroke="#ea580c" stroke-width="3"/>
+<text x="664" y="832" class="bt">Human reviews and acts</text>
+<text x="664" y="851" class="bd">Check numbers. Chase silent VIPs. Send</text>
+<text x="664" y="865" class="bd">final count to the caterer</text>
+<rect x="828" y="797" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="880" y="813" text-anchor="middle" class="hb">HUMAN CHECK 5</text>
+<path d="M941 857.0 L959 857.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="960" y="808" width="290" height="98" rx="14" fill="#ecfeff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="974" y="832" class="bt">No system action</text>
+<text x="974" y="851" class="bd">By design the system never emails the</text>
+<text x="974" y="865" class="bd">caterer</text>
+<path d="M1251 857.0 L1269 857.0" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="1270" y="808" width="290" height="98" rx="14" fill="#f0fdf4" stroke="#ea580c" stroke-width="3"/>
+<text x="1284" y="832" class="bt">Caterer informed by the host</text>
+<text x="1284" y="851" class="bd">Manual hand-off</text>
+<rect x="1448" y="797" width="104" height="24" rx="12" fill="#ea580c"/>
+<text x="1500" y="813" text-anchor="middle" class="hb">HUMAN CHECK 6</text>
+<rect x="30" y="940" width="1580" height="260" rx="16" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+<text x="48" y="966" style="font-size:15px;font-weight:800;fill:#9a3412">HUMAN CHECKPOINTS: where a person is needed</text>
+<circle cx="59" cy="992" r="11" fill="#ea580c"/>
+<text x="59" y="996" text-anchor="middle" class="hb" style="font-size:12px">1</text>
+<text x="80" y="990" class="lt">Host reviews the validation result</text>
+<text x="80" y="1005" class="ld">Reads the summary or error list and only then presses Create event.</text>
+<circle cx="59" cy="1042" r="11" fill="#ea580c"/>
+<text x="59" y="1046" text-anchor="middle" class="hb" style="font-size:12px">2</text>
+<text x="80" y="1040" class="lt">Host decides when invitations go out</text>
+<text x="80" y="1055" class="ld">Nothing is sent until the host presses Send invitations.</text>
+<circle cx="59" cy="1092" r="11" fill="#ea580c"/>
+<text x="59" y="1096" text-anchor="middle" class="hb" style="font-size:12px">3</text>
+<text x="80" y="1090" class="lt">Host checks flagged and unmatched replies</text>
+<text x="80" y="1105" class="ld">Unmatched emails and safety-flagged replies are shown for a person to read; they are applied to nobody.</text>
+<circle cx="59" cy="1142" r="11" fill="#ea580c"/>
+<text x="59" y="1146" text-anchor="middle" class="hb" style="font-size:12px">4</text>
+<text x="80" y="1140" class="lt">Host reads the Final headcount report</text>
+<text x="80" y="1155" class="ld">Confirms the lines, total and dietary counts before using them.</text>
+<circle cx="849.0" cy="992" r="11" fill="#ea580c"/>
+<text x="849.0" y="996" text-anchor="middle" class="hb" style="font-size:12px">5</text>
+<text x="870.0" y="990" class="lt">Host acts on escalations and unclear guests</text>
+<text x="870.0" y="1005" class="ld">Contacts silent VIPs (ESCALATION email); can follow up Declined-unclear guests.</text>
+<circle cx="849.0" cy="1042" r="11" fill="#ea580c"/>
+<text x="849.0" y="1046" text-anchor="middle" class="hb" style="font-size:12px">6</text>
+<text x="870.0" y="1040" class="lt">Host passes the final count to the caterer</text>
+<text x="870.0" y="1055" class="ld">The system never contacts the caterer; this step is always manual.</text>
+<circle cx="849.0" cy="1092" r="11" fill="#ea580c"/>
+<text x="849.0" y="1096" text-anchor="middle" class="hb" style="font-size:12px">7</text>
+<text x="870.0" y="1090" class="lt">Owner approves real-email go-live</text>
+<text x="870.0" y="1105" class="ld">Verify a Resend domain, set the sender, remove the allow-list. Until then only the test address receives mail.</text>
+</svg>
