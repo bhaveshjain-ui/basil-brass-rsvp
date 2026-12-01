@@ -70,7 +70,7 @@
   }
 
   // ---------- invitations ----------
-  function invitationCard(e, mode) {
+  function invitationCard(e, mode, emails) {
     const card = section("sec-invitations");
     card.appendChild(cardHead("Invitations", mode === "simulated"
       ? "Email mode: SIMULATED. No real emails are sent; each one is recorded in the email log below."
@@ -96,6 +96,23 @@
       : "Sends one invitation to each guest who has not received one."));
     card.appendChild(actions);
     if (notice_) card.appendChild(note(notice_));
+    // say WHY invitations failed, right here, instead of only in the email log
+    const failed = (emails || []).filter(function (m) { return m.kind === "INVITATION" && m.status === "FAILED"; });
+    if (failed.length) {
+      const seen = {};
+      const lines = [];
+      failed.forEach(function (m) {
+        if (!seen[m.recipient]) { seen[m.recipient] = 1; lines.push(m.recipient); }
+      });
+      const test = failed.some(function (m) { return /ALLOWED_TO|Resend error 403/.test(m.error || ""); });
+      const box = el("div", "notice warn");
+      box.appendChild(el("b", null, lines.length + " guest(s) could not be emailed: "));
+      box.appendChild(document.createTextNode(lines.join(", ") + ". "));
+      box.appendChild(document.createTextNode(test
+        ? "Resend is still in test mode: it only delivers to the address the Resend account was created with. To email other guests, verify a sending domain at resend.com/domains, set the sender address on it, and remove the test allow-list (see DEPLOY.md)."
+        : (failed[0].error || "See the email log for the reason.")));
+      card.appendChild(box);
+    }
     return card;
   }
 
@@ -456,7 +473,7 @@
         return d.querySelector("summary").textContent;
       }));
       const cards = [heroCard(data.event, data.allocation), stepperCard(data),
-        invitationCard(data.event, data.email_mode),
+        invitationCard(data.event, data.email_mode, mails.emails || []),
         followupCard(data.event, data.clock, data.email_mode === "simulated"), rsvpCard(data.event),
         allocationCard(data.allocation, data.event), hostReportCard(data)];
       if (data.email_mode === "simulated" || data.email_mode === "resend") cards.push(simulateCard(data.event, data.guests, data.ai_mode));
