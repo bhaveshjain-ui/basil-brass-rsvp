@@ -10,14 +10,14 @@ from openpyxl import Workbook
 from .roster import EVENT_COLUMNS, EVENT_SHEET, GUEST_COLUMNS, GUEST_SHEET
 
 SAMPLE_GUESTS = [
-    ["G001", "Asha Rao", "asha@example.com", "Yes"],
+    ["G001", "Neha Joshi", "neha.joshi@example.com", "Yes"],
     ["G002", "Vikram Shah", "vikram@example.com", "No"],
     ["G003", "Meera Iyer", "meera@example.com", "No"],
     ["G004", "Rohan Desai", "rohan@example.com", "Yes"],
-    ["G005", "Neha Kulkarni", "neha@example.com", "No"],
+    ["G005", "Isha Kulkarni", "isha@example.com", "No"],
     ["G006", "Sameer Joshi", "sameer@example.com", "No"],
 ]
-SAMPLE_EVENT = ["EV-01", "Annual Client Dinner", 50, "host@example.com", 30, 120]
+SAMPLE_EVENT = ["EV-01", "Annual Client Dinner", 60, "host@example.com", 15, 45]
 
 
 def build_workbook(guests=SAMPLE_GUESTS, event=SAMPLE_EVENT) -> Workbook:

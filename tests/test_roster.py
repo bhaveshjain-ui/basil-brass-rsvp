@@ -73,12 +73,12 @@ def test_both_sheets_missing():
 
 def test_missing_guest_column():
     e = errors(guest_cols=["ID", "Name", "Email"])
-    assert any("missing required column(s): VIP" in x for x in e)
+    assert any("missing required column(s): vip" in x for x in e)
 
 
 def test_missing_event_column():
     e = errors(event_cols=EVENT_COLUMNS[:-1], event=EVENT[:-1])
-    assert any("RSVP Window (minutes)" in x for x in e)
+    assert any("rsvp_window_minutes" in x for x in e)
 
 
 def test_empty_guest_list():

@@ -3,9 +3,9 @@
 Pure logic, no web or email code, so later stages can reuse it as-is.
 
 Workbook layout (also documented in README.md):
-  Sheet "Guests": columns  ID | Name | Email | VIP
-  Sheet "Event":  columns  Event ID | Event Name | Venue Capacity | Host Email |
-                           Reminder Gap (minutes) | RSVP Window (minutes)
+  Sheet "Guests": columns  guest_id | name | email | vip
+  Sheet "Event":  columns  event_id | event_name | venue_capacity | host_email |
+                           reminder_gap_minutes | rsvp_window_minutes
                   with exactly one data row under the header.
 """
 from __future__ import annotations
@@ -18,14 +18,16 @@ from openpyxl import load_workbook
 
 GUEST_SHEET = "Guests"
 EVENT_SHEET = "Event"
-GUEST_COLUMNS = ["ID", "Name", "Email", "VIP"]
+# Column names follow the official BasilBrass_Input_Template.xlsx. Older spellings ("ID", "Event ID",
+# "Reminder Gap (minutes)" ...) are still accepted, see _key() and _ALIASES.
+GUEST_COLUMNS = ["guest_id", "name", "email", "vip"]
 EVENT_COLUMNS = [
-    "Event ID",
-    "Event Name",
-    "Venue Capacity",
-    "Host Email",
-    "Reminder Gap (minutes)",
-    "RSVP Window (minutes)",
+    "event_id",
+    "event_name",
+    "venue_capacity",
+    "host_email",
+    "reminder_gap_minutes",
+    "rsvp_window_minutes",
 ]
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -93,7 +95,7 @@ def _key(value) -> str:
 
 
 # Extra accepted spellings (after _key), e.g. the official template uses guest_id for "ID".
-_ALIASES = {"ID": ["guest id"]}
+_ALIASES = {"guest_id": ["id"]}
 
 
 def _header_map(ws, required: list[str]) -> tuple[dict[str, int], list[str]]:
@@ -148,8 +150,8 @@ def _parse_event(ws, result: RosterResult) -> None:
 
     errs = result.errors
     start = len(errs)
-    event_id, name = _text(get("Event ID")), _text(get("Event Name"))
-    host = _text(get("Host Email"))
+    event_id, name = _text(get("event_id")), _text(get("event_name"))
+    host = _text(get("host_email"))
     if not event_id:
         errs.append("Event ID is missing.")
     elif re.search(r"\s", event_id):
@@ -163,9 +165,9 @@ def _parse_event(ws, result: RosterResult) -> None:
 
     numbers = {}
     for col, label in [
-        ("Venue Capacity", "Venue Capacity"),
-        ("Reminder Gap (minutes)", "Reminder Gap"),
-        ("RSVP Window (minutes)", "RSVP Window"),
+        ("venue_capacity", "Venue Capacity"),
+        ("reminder_gap_minutes", "Reminder Gap"),
+        ("rsvp_window_minutes", "RSVP Window"),
     ]:
         raw = get(col)
         n = _positive_int(raw)
@@ -175,8 +177,8 @@ def _parse_event(ws, result: RosterResult) -> None:
         numbers[col] = n
     if len(errs) == start:
         result.event = Event(
-            event_id, name, numbers["Venue Capacity"], host,
-            numbers["Reminder Gap (minutes)"], numbers["RSVP Window (minutes)"],
+            event_id, name, numbers["venue_capacity"], host,
+            numbers["reminder_gap_minutes"], numbers["rsvp_window_minutes"],
         )
 
 
@@ -200,8 +202,8 @@ def _parse_guests(ws, result: RosterResult) -> None:
             i = cols[col]
             return row[i] if i < len(row) else None
 
-        gid, name = _text(get("ID")), _text(get("Name"))
-        email, vip_raw = _text(get("Email")), _norm(get("VIP"))
+        gid, name = _text(get("guest_id")), _text(get("name"))
+        email, vip_raw = _text(get("email")), _norm(get("vip"))
         where = f"Guests row {excel_row}" + (f" ({gid})" if gid else "")
         ok = True
         if not gid:
@@ -232,7 +234,7 @@ def _parse_guests(ws, result: RosterResult) -> None:
             ok = False
             is_vip = False
         else:
-            errs.append(f'{where}: VIP value "{_text(get("VIP"))}" must be Yes or No.')
+            errs.append(f'{where}: VIP value "{_text(get("vip"))}" must be Yes or No.')
             ok = False
             is_vip = False
         if ok:
