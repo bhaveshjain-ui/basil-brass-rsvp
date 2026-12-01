@@ -85,11 +85,30 @@ def _find_sheet(wb, wanted: str):
     return None
 
 
+def _key(value) -> str:
+    """Header comparison key: 'Event ID', 'event_id' and 'EVENT-ID' all match; so do
+    'Reminder Gap (minutes)' and 'reminder_gap_minutes'."""
+    s = _norm(value).replace("(", " ").replace(")", " ")
+    return re.sub(r"[\s_\-]+", " ", s).strip()
+
+
+# Extra accepted spellings (after _key), e.g. the official template uses guest_id for "ID".
+_ALIASES = {"ID": ["guest id"]}
+
+
 def _header_map(ws, required: list[str]) -> tuple[dict[str, int], list[str]]:
     """Return ({column name: 0-based index}, missing column names)."""
     first = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
-    present = {_norm(v): i for i, v in enumerate(first) if _norm(v)}
-    cols = {c: present[_norm(c)] for c in required if _norm(c) in present}
+    present = {}
+    for i, v in enumerate(first):
+        if _key(v):
+            present.setdefault(_key(v), i)
+    cols = {}
+    for c in required:
+        for k in [_key(c)] + _ALIASES.get(c, []):
+            if k in present:
+                cols[c] = present[k]
+                break
     return cols, [c for c in required if c not in cols]
 
 

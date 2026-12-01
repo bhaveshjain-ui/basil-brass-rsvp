@@ -208,3 +208,26 @@ def test_template_download_is_valid_and_has_required_structure(client):
     assert wb.sheetnames == ["Guests", "Event"]
     assert [c.value for c in wb["Guests"][1]] == GUEST_COLUMNS
     assert [c.value for c in wb["Event"][1]] == EVENT_COLUMNS
+
+
+def test_official_template_headers_are_accepted():
+    """BasilBrass_Input_Template.xlsx uses snake_case headers (guest_id, event_name, reminder_gap_minutes ...)."""
+    import io
+    import openpyxl
+    from basil_brass import roster
+
+    wb = openpyxl.Workbook()
+    g = wb.active
+    g.title = "Guests"
+    g.append(["guest_id", "name", "email", "vip"])
+    g.append(["G001", "Neha Joshi", "neha.joshi@example.com", "Yes"])
+    e = wb.create_sheet("Event")
+    e.append(["event_id", "event_name", "venue_capacity", "host_email", "reminder_gap_minutes", "rsvp_window_minutes"])
+    e.append(["EV-01", "Annual Client Dinner", 60, "host@example.com", 15, 45])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    r = roster.validate_roster(buf)
+    assert r.errors == []
+    assert r.event.event_id == "EV-01" and r.event.rsvp_window_minutes == 45
+    assert r.guests[0].guest_id == "G001" and r.guests[0].is_vip
