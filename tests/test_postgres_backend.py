@@ -201,3 +201,75 @@ def test_a_whole_event_lifecycle_on_postgres(pg):
     assert len(report) == 1 and report[0]["recipient"] == host
     assert "G001 | ATTENDING | 2\nG002 | NO_REPLY | 0\nG003 | WAITLISTED | 0" in report[0]["body"]
     assert "Vegetarian: 1" in report[0]["body"]
+
+
+# ---- sharing one database with other apps (own schema) ----
+def test_the_applications_schema_is_created_automatically_and_nothing_goes_to_public(pg_server, monkeypatch):
+    import uuid
+    name = "bb_" + uuid.uuid4().hex[:8]
+    monkeypatch.delenv("BASIL_BRASS_DB", raising=False)
+    monkeypatch.setenv("BASIL_BRASS_DATABASE_URL", pg_server)
+    monkeypatch.setenv("BASIL_BRASS_PG_SCHEMA", name)             # the schema does NOT exist yet
+    try:
+        with closing(connect()) as c:
+            c.execute("INSERT INTO settings (key, value) VALUES ('x', '1')")
+            c.commit()
+        with psycopg.connect(pg_server, autocommit=True) as raw:
+            where = {r[0] for r in raw.execute("SELECT table_schema FROM information_schema.tables WHERE table_name = 'guests'")}
+        assert name in where and "public" not in where
+    finally:
+        with psycopg.connect(pg_server, autocommit=True) as raw:
+            raw.execute(f'DROP SCHEMA IF EXISTS "{name}" CASCADE')
+
+
+def test_other_apps_tables_in_the_same_database_are_never_touched(pg_server, monkeypatch):
+    import uuid
+    other, mine = "other_" + uuid.uuid4().hex[:6], "bb_" + uuid.uuid4().hex[:6]
+    with psycopg.connect(pg_server, autocommit=True) as raw:
+        raw.execute(f'CREATE SCHEMA "{other}"')
+        # another application with tables that have the SAME names as ours, and a different shape
+        raw.execute(f'CREATE TABLE "{other}".events (id serial primary key, title text)')
+        raw.execute(f'CREATE TABLE "{other}".guests (id serial primary key, who text)')
+        raw.execute(f'CREATE TABLE "{other}".settings (name text, val text)')
+        raw.execute(f'INSERT INTO "{other}".events (title) VALUES (\'their data\')')
+    monkeypatch.delenv("BASIL_BRASS_DB", raising=False)
+    monkeypatch.setenv("BASIL_BRASS_DATABASE_URL", pg_server)
+    monkeypatch.setenv("BASIL_BRASS_PG_SCHEMA", mine)
+    try:
+        with closing(connect()) as c:
+            c.execute("INSERT INTO settings (key, value) VALUES ('mine', '1')")
+            c.commit()
+        with psycopg.connect(pg_server, autocommit=True) as raw:
+            theirs = {r[0] for r in raw.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = %s AND table_name = 'events'", (other,))}
+            assert theirs == {"id", "title"}                                           # not a single column added
+            assert raw.execute(f'SELECT title FROM "{other}".events').fetchone()[0] == "their data"
+            assert raw.execute(f'SELECT count(*) FROM "{other}".settings').fetchone()[0] == 0
+            assert raw.execute(f'SELECT count(*) FROM "{mine}".settings WHERE key = \'mine\'').fetchone()[0] == 1
+    finally:
+        with psycopg.connect(pg_server, autocommit=True) as raw:
+            raw.execute(f'DROP SCHEMA IF EXISTS "{other}" CASCADE')
+            raw.execute(f'DROP SCHEMA IF EXISTS "{mine}" CASCADE')
+
+
+@pytest.mark.parametrize("bad", ['x"; DROP SCHEMA public; --', "1abc", "has space", "a" * 64, "semi;colon"])
+def test_an_unsafe_schema_name_is_rejected(monkeypatch, bad):
+    monkeypatch.setenv("BASIL_BRASS_PG_SCHEMA", bad)
+    with pytest.raises(ValueError):
+        db.pg_schema()
+
+
+def test_the_schema_is_selected_per_transaction_not_per_connection(pg):
+    """Needed for pooled (pgbouncer) connections, which can swap the server connection between transactions."""
+    url, schema = pg
+    with closing(connect()) as c:
+        assert c.execute("SHOW search_path").fetchone()[0].strip('"') == schema
+        c.commit()
+        # after the commit the raw connection has NOT been left with the schema set for the session
+        assert c.raw.execute("SHOW search_path").fetchone()[0].strip('"') != schema
+        c.rollback()
+        # ...yet the next statement through the wrapper is back inside the schema
+        assert c.execute("SHOW search_path").fetchone()[0].strip('"') == schema
+        c.execute("INSERT INTO settings (key, value) VALUES ('p', '1')")
+        c.commit()
+        assert c.execute("SELECT value FROM settings WHERE key = 'p'").fetchone()["value"] == "1"

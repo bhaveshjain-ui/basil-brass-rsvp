@@ -245,9 +245,21 @@ def backend() -> str:
     return "postgres" if database_url() else "sqlite"
 
 
+_SCHEMA_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
+
+
 def pg_schema() -> str | None:
-    """Optional Postgres schema (used by the tests to isolate each test)."""
-    return (os.environ.get("BASIL_BRASS_PG_SCHEMA") or "").strip() or None
+    """The Postgres schema that holds this application's tables (BASIL_BRASS_PG_SCHEMA), created if missing.
+
+    Setting it lets the app share a database (for example one Neon database used by several apps) safely:
+    its tables live in their own schema and never touch anyone else's. Unset = the database's default schema.
+    """
+    name = (os.environ.get("BASIL_BRASS_PG_SCHEMA") or "").strip()
+    if not name:
+        return None
+    if not _SCHEMA_NAME.fullmatch(name):
+        raise ValueError("BASIL_BRASS_PG_SCHEMA may only contain letters, digits and underscores (and must not start with a digit).")
+    return name
 
 
 # ---- SQLite ---------------------------------------------------------------------------------
@@ -304,6 +316,8 @@ def _init_postgres(conn) -> None:
         if key in _PG_READY:
             return
         conn.execute("SELECT pg_advisory_xact_lock(?)", (SCHEMA_LOCK_KEY,))   # one process creates tables at a time
+        if pg_schema():
+            conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{pg_schema()}"')
         for statement in _statements(TABLES):
             conn.execute(_to_postgres(statement))
         for table, columns in COLUMN_UPGRADES.items():

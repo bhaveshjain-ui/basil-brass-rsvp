@@ -16,8 +16,12 @@ deliberately switch it on, and nothing is served until you protect it with a pas
 
 The Vercel project and its first (preview) deployment are created for you. These steps need your accounts:
 
-1. **Add the Neon database.** Vercel dashboard > your project > *Storage* (or *Integrations*) > add **Neon**, create a database and
-   connect it to this project. Vercel then provides `DATABASE_URL` (and `POSTGRES_URL`) automatically. The tables are created on first use.
+1. **Give the project its database.** A Neon project named `basil-brass-rsvp` already exists (region AWS US East 1, database `neondb`).
+   In the Neon dashboard open it > *Connect* > choose **Pooled connection** > copy the connection string. In Vercel > project >
+   *Settings* > *Environment Variables* add `DATABASE_URL` with that value (mark it Sensitive; Production and Preview).
+   (If you use Vercel's Neon integration instead, it sets `DATABASE_URL` for you.) The tables are created on first use,
+   inside their own schema: `BASIL_BRASS_PG_SCHEMA=basil_brass` is already set on the project, so even a database shared with other apps is never touched.
+   Use the **pooled** string on Vercel; the app selects its schema per transaction, which is what makes pooling safe.
 2. **Set the access password.** Project > *Settings* > *Environment Variables* > add `BASIL_BRASS_ACCESS_PASSWORD` with a long password
    of your choice (mark it Sensitive). Anyone opening the site is asked for it (the user name can be anything).
 3. **Set the cron secret.** Add `CRON_SECRET` with a long random value (Sensitive). Vercel sends it automatically to its own cron job.

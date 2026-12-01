@@ -79,11 +79,21 @@ def _row_factory(cursor):
 class PgConnection:
     """A psycopg connection with the small slice of the sqlite3 API the application uses."""
 
-    def __init__(self, raw: psycopg.Connection):
+    def __init__(self, raw: psycopg.Connection, schema: str | None = None):
         self.raw = raw
+        self.schema = schema
 
     def _cursor(self):
-        return self.raw.cursor(row_factory=_row_factory)
+        """A cursor positioned inside a transaction that already uses the application's schema.
+
+        The schema is chosen with SET LOCAL at the start of EVERY transaction, not once per connection: pooled
+        connections (Neon's pgbouncer in transaction mode) may hand a different server connection to the next
+        transaction, which would silently forget a session-level SET.
+        """
+        cur = self.raw.cursor(row_factory=_row_factory)
+        if self.schema and self.raw.info.transaction_status == TransactionStatus.IDLE:
+            cur.execute(f'SET LOCAL search_path TO "{self.schema}"')
+        return cur
 
     @staticmethod
     def _sql(sql: str) -> str:
@@ -139,7 +149,4 @@ class PgConnection:
 def connect(url: str, schema: str | None = None) -> PgConnection:
     # prepare_threshold=None: no server-side prepared statements, so pooled (pgbouncer) Neon URLs work
     raw = psycopg.connect(url, prepare_threshold=None, connect_timeout=15)
-    if schema:
-        raw.execute(f'SET search_path TO "{schema}"')
-        raw.commit()
-    return PgConnection(raw)
+    return PgConnection(raw, schema)
