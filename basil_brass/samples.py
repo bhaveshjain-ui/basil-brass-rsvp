@@ -67,3 +67,18 @@ def add_samples(conn) -> dict:
         except EventExistsError:
             existing.append(event.event_id)
     return {"created": created, "already_there": existing}
+
+
+def reset_sample(conn, event_id: str) -> bool:
+    """Put one sample event back to its fresh state: delete it (its guests, emails and replies go with it), delete the
+    inbox messages that were addressed to it, and create it again. Only SAMPLE- events can be reset."""
+    wanted = event_id.strip().upper()
+    match = next(((e, g) for e, g in SAMPLES if e.event_id.upper() == wanted), None)
+    if not match:
+        return False
+    event, guests = match
+    with conn:
+        conn.execute("DELETE FROM events WHERE lower(event_id) = lower(?)", (event.event_id,))
+        conn.execute("DELETE FROM inbox_messages WHERE subject LIKE ?", (f"%[{event.event_id}]%",))
+    create_event(conn, event, guests)
+    return True

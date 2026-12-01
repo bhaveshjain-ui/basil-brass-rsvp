@@ -190,3 +190,19 @@ def test_sample_events_are_added_once_and_listed():
     assert again["created"] == [] and len(again["already_there"]) == 3
     ids = {e["event_id"] for e in client.get("/api/events").json()["events"]}
     assert {"SAMPLE-01", "SAMPLE-02", "SAMPLE-03"} <= ids
+
+
+def test_a_sample_event_can_be_reset_to_fresh_and_real_events_cannot():
+    client.post("/api/samples")
+    client.post("/api/event/invitations", params={"id": "SAMPLE-03"})
+    client.post("/api/inbox/simulate", json={"from_address": "ritu@example.com", "subject": "Re: [SAMPLE-03] RSVP", "body": "Yes"})
+    scheduler.tick()
+    assert client.get("/api/event", params={"id": "SAMPLE-03"}).json()["event"]["invitations_sent"] == 10
+    assert client.post("/api/samples/reset", params={"id": "SAMPLE-03"}).status_code == 200
+    e = client.get("/api/event", params={"id": "SAMPLE-03"}).json()["event"]
+    assert (e["invitations_sent"], e["responses_received"], e["total_guests"]) == (0, 0, 10)
+    assert client.get("/api/event/emails", params={"id": "SAMPLE-03"}).json()["emails"] == []
+    # the same reply text can be sent again (its old inbox row is gone, so it is not treated as a duplicate)
+    client.post("/api/event/invitations", params={"id": "SAMPLE-03"})
+    assert client.post("/api/inbox/simulate", json={"from_address": "ritu@example.com", "subject": "Re: [SAMPLE-03] RSVP", "body": "Yes"}).status_code == 200
+    assert client.post("/api/samples/reset", params={"id": "EV-01"}).status_code == 400

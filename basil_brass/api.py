@@ -145,6 +145,16 @@ def add_sample_events():
         return samples.add_samples(conn)
 
 
+@app.post("/api/samples/reset")
+def reset_sample_event(id: str = Query(...)):
+    """Restore one sample event (SAMPLE-01/02/03) to its fresh state. Other events cannot be reset."""
+    from . import samples
+    with closing(connect()) as conn:
+        if not samples.reset_sample(conn, id):
+            return JSONResponse({"error": "Only the sample events can be reset."}, status_code=400)
+    return {"reset": id}
+
+
 @app.get("/api/event")
 def event_dashboard(id: str = Query(..., min_length=1)):
     """Dashboard data and guest list for one event (query parameter, so any Event ID is safe)."""
