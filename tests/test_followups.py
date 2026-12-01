@@ -489,6 +489,7 @@ def test_database_allows_one_of_each_followup_per_guest(started):
                " VALUES (?,?,'OUT',?,?,'x@y.com','s','b','t')")
         with pytest.raises(sqlite3.IntegrityError):
             c.execute(sql, (row[0], row[1], "REMINDER_1", "SENT"))
+        c.rollback()   # (Postgres, unlike SQLite, fails the whole transaction after a violation)
         c.execute(sql, (row[0], row[1], "REMINDER_1", "FAILED"))       # a failed attempt does not count
         c.execute(sql, (row[0], row[1], "REMINDER_2", "SENT"))
         with pytest.raises(sqlite3.IntegrityError):

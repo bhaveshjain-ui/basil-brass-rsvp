@@ -558,6 +558,7 @@ def test_database_allows_one_waitlist_notice_per_guest(scenario):
     with closing(connect()) as c:
         with pytest.raises(sqlite3.IntegrityError):
             c.execute(sql, (row[0], row[1], "SENT"))
+        c.rollback()   # (Postgres, unlike SQLite, fails the whole transaction after a violation)
         c.execute(sql, (row[0], row[1], "FAILED"))
 
 

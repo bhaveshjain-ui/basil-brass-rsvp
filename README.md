@@ -13,6 +13,12 @@ python -m pytest -q    # 396 tests: temporary database, simulated email, fake cl
 python -m scripts.make_samples   # sample roster files in sample_data/
 ```
 
+## Cloud deployment (Vercel + Neon Postgres)
+
+The same code runs on SQLite locally and on PostgreSQL in the cloud (set `DATABASE_URL`). On Vercel there is no background thread: `GET /api/cron/tick` (protected by `CRON_SECRET`) does the scheduler's work, and the site refuses to serve anything until `BASIL_BRASS_ACCESS_PASSWORD` is set. See **[DEPLOY.md](DEPLOY.md)** for the steps you must do yourself (add Neon, set the two secrets, set up a per-minute pinger on the free Vercel plan). Public health check: `/healthz`.
+
+Tests: `python -m pytest -q` (SQLite) and `BASIL_BRASS_TEST_BACKEND=postgres python -m pytest -q` (embedded Postgres; `pip install -r requirements-dev.txt`).
+
 ## The whole flow
 
 1. **Upload** the Excel roster (template on the page): sheets `Guests` (ID, Name, Email, VIP) and `Event` (Event ID, Event Name, Venue Capacity, Host Email, Reminder Gap (minutes), RSVP Window (minutes)). Problems are listed clearly and nothing goes out. **Create event** saves it.

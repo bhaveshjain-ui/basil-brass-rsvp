@@ -27,13 +27,13 @@ def create_event(conn: sqlite3.Connection, event: Event, guests: list[Guest]) ->
             cur = conn.execute(
                 "INSERT INTO events (event_id, name, venue_capacity, host_email,"
                 " reminder_gap_minutes, rsvp_window_minutes, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
                 (event.event_id, event.name, event.venue_capacity, event.host_email,
                  event.reminder_gap_minutes, event.rsvp_window_minutes, now),
             )
         except sqlite3.IntegrityError:
             raise EventExistsError(event.event_id) from None
-        event_pk = cur.lastrowid
+        event_pk = cur.fetchone()[0]
         conn.executemany(
             "INSERT INTO guests (event_pk, guest_id, name, email, is_vip, status)"
             " VALUES (?, ?, ?, ?, ?, ?)",
@@ -47,26 +47,26 @@ SELECT e.id, e.event_id, e.name, e.host_email, e.venue_capacity,
        e.reminder_gap_minutes, e.rsvp_window_minutes, e.created_at,
        COUNT(g.id)                                   AS total_guests,
        COALESCE(SUM(g.is_vip), 0)                    AS vip_count,
-       COALESCE(SUM(g.status = 'PENDING'), 0)        AS pending_count,
-       COALESCE(SUM(g.invite_status = 'SENT'), 0)    AS invitations_sent,
-       COALESCE(SUM(g.invite_status = 'FAILED'), 0)  AS invitations_failed,
-       COALESCE(SUM(g.invite_status IN ('NOT_SENT', 'SENDING')), 0) AS invitations_pending,
-       COALESCE(SUM(g.status = 'YES'), 0)            AS yes_count,
-       COALESCE(SUM(g.status = 'NO'), 0)             AS no_count,
-       COALESCE(SUM(g.status = 'UNCLEAR'), 0)        AS unclear_count,
-       COALESCE(SUM(g.status = 'STOP'), 0)           AS stop_count,
-       COALESCE(SUM(g.status = 'PENDING' AND g.invite_status = 'SENT'), 0) AS responses_pending,
-       COALESCE(SUM(g.status = 'UNCLEAR_AFTER_CLARIFICATION'), 0) AS uac_count,
-       COALESCE(SUM(g.reminder_count >= 1), 0)        AS reminders_1_sent,
-       COALESCE(SUM(g.reminder_count >= 2), 0)        AS reminders_2_sent,
-       COALESCE(SUM(g.clarification_status != 'NONE'), 0) AS clarifications_sent,
-       COALESCE(SUM(g.final_status = 'ATTENDING'), 0)  AS attending_guests,
+       COALESCE(SUM(CASE WHEN g.status = 'PENDING' THEN 1 ELSE 0 END), 0)        AS pending_count,
+       COALESCE(SUM(CASE WHEN g.invite_status = 'SENT' THEN 1 ELSE 0 END), 0)    AS invitations_sent,
+       COALESCE(SUM(CASE WHEN g.invite_status = 'FAILED' THEN 1 ELSE 0 END), 0)  AS invitations_failed,
+       COALESCE(SUM(CASE WHEN g.invite_status IN ('NOT_SENT', 'SENDING') THEN 1 ELSE 0 END), 0) AS invitations_pending,
+       COALESCE(SUM(CASE WHEN g.status = 'YES' THEN 1 ELSE 0 END), 0)            AS yes_count,
+       COALESCE(SUM(CASE WHEN g.status = 'NO' THEN 1 ELSE 0 END), 0)             AS no_count,
+       COALESCE(SUM(CASE WHEN g.status = 'UNCLEAR' THEN 1 ELSE 0 END), 0)        AS unclear_count,
+       COALESCE(SUM(CASE WHEN g.status = 'STOP' THEN 1 ELSE 0 END), 0)           AS stop_count,
+       COALESCE(SUM(CASE WHEN g.status = 'PENDING' AND g.invite_status = 'SENT' THEN 1 ELSE 0 END), 0) AS responses_pending,
+       COALESCE(SUM(CASE WHEN g.status = 'UNCLEAR_AFTER_CLARIFICATION' THEN 1 ELSE 0 END), 0) AS uac_count,
+       COALESCE(SUM(CASE WHEN g.reminder_count >= 1 THEN 1 ELSE 0 END), 0)        AS reminders_1_sent,
+       COALESCE(SUM(CASE WHEN g.reminder_count >= 2 THEN 1 ELSE 0 END), 0)        AS reminders_2_sent,
+       COALESCE(SUM(CASE WHEN g.clarification_status != 'NONE' THEN 1 ELSE 0 END), 0) AS clarifications_sent,
+       COALESCE(SUM(CASE WHEN g.final_status = 'ATTENDING' THEN 1 ELSE 0 END), 0)  AS attending_guests,
        COALESCE(SUM(g.seats), 0)                       AS attending_seats,
-       COALESCE(SUM(g.final_status = 'WAITLISTED'), 0) AS waitlisted_guests,
+       COALESCE(SUM(CASE WHEN g.final_status = 'WAITLISTED' THEN 1 ELSE 0 END), 0) AS waitlisted_guests,
        COALESCE(SUM(CASE WHEN g.final_status = 'WAITLISTED' THEN g.seats_requested ELSE 0 END), 0) AS waitlisted_seats,
-       COALESCE(SUM(g.final_status = 'DECLINED'), 0)   AS declined_guests,
-       COALESCE(SUM(g.final_status = 'NO_REPLY'), 0)   AS no_reply_guests,
-       COALESCE(SUM(g.final_status = 'NO_REPLY' AND g.is_vip = 1), 0) AS vip_no_reply_count,
+       COALESCE(SUM(CASE WHEN g.final_status = 'DECLINED' THEN 1 ELSE 0 END), 0)   AS declined_guests,
+       COALESCE(SUM(CASE WHEN g.final_status = 'NO_REPLY' THEN 1 ELSE 0 END), 0)   AS no_reply_guests,
+       COALESCE(SUM(CASE WHEN g.final_status = 'NO_REPLY' AND g.is_vip = 1 THEN 1 ELSE 0 END), 0) AS vip_no_reply_count,
        e.allocated_at,
        e.invitations_started_at
 FROM events e LEFT JOIN guests g ON g.event_pk = e.id
@@ -122,7 +122,7 @@ def _dashboard(row: sqlite3.Row) -> dict:
 
 def get_event_dashboard(conn: sqlite3.Connection, event_id: str) -> dict | None:
     row = conn.execute(
-        _DASHBOARD_SQL.format(where="WHERE e.event_id = ?", order=""), (event_id,)
+        _DASHBOARD_SQL.format(where="WHERE lower(e.event_id) = lower(?)", order=""), (event_id,)
     ).fetchone()
     return _dashboard(row) if row else None
 
@@ -138,7 +138,7 @@ def list_guests(conn: sqlite3.Connection, event_id: str) -> list[dict]:
         " g.reminder_count, g.clarification_status, g.final_status, g.final_reason, g.seats,"
         " g.seats_requested, g.allocation_rank, g.first_yes_at"
         " FROM guests g JOIN events e ON e.id = g.event_pk"
-        " WHERE e.event_id = ? ORDER BY g.id",
+        " WHERE lower(e.event_id) = lower(?) ORDER BY g.id",
         (event_id,),
     ).fetchall()
     return [
@@ -166,7 +166,7 @@ def _now() -> str:
 
 
 def get_event_row(conn: sqlite3.Connection, event_id: str) -> sqlite3.Row | None:
-    return conn.execute("SELECT * FROM events WHERE event_id = ?", (event_id,)).fetchone()
+    return conn.execute("SELECT * FROM events WHERE lower(event_id) = lower(?)", (event_id,)).fetchone()
 
 
 def guests_to_invite(conn: sqlite3.Connection, event_pk: int) -> list[sqlite3.Row]:
@@ -220,7 +220,7 @@ def list_email_logs(conn: sqlite3.Connection, event_id: str) -> list[dict]:
         "SELECT l.id, l.direction, l.kind, l.status, l.error, l.transport, l.recipient, l.subject,"
         " l.body, l.created_at, g.guest_id, g.name AS guest_name"
         " FROM email_logs l JOIN events e ON e.id = l.event_pk LEFT JOIN guests g ON g.id = l.guest_pk"
-        " WHERE e.event_id = ? ORDER BY l.id",
+        " WHERE lower(e.event_id) = lower(?) ORDER BY l.id",
         (event_id,),
     ).fetchall()
     return [dict(r) for r in rows]
@@ -236,8 +236,9 @@ def store_inbox_message(conn: sqlite3.Connection, key: str, msg) -> None:
     """Record an email that arrived through a real receiver (no-op if we already have it)."""
     with conn:
         conn.execute(
-            "INSERT OR IGNORE INTO inbox_messages (dedupe_key, message_id, from_address, subject, body,"
-            " in_reply_to, refs, received_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')",
+            "INSERT INTO inbox_messages (dedupe_key, message_id, from_address, subject, body,"
+            " in_reply_to, refs, received_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')"
+            " ON CONFLICT (dedupe_key) DO NOTHING",
             (key, msg.message_id, msg.from_address, msg.subject, msg.body, msg.in_reply_to,
              " ".join(msg.references), msg.received_iso()),
         )
@@ -344,7 +345,7 @@ def _update_guest(conn: sqlite3.Connection, guest_pk: int, interp, now: str, rec
         known = {d.lower() for d in diet}
         diet += [d for d in interp.dietary if d.lower() not in known]
     conn.execute("UPDATE guests SET status = ?, plus_ones = ?, dietary = ?, responded_at = ?,"
-                 " clarification_status = ?, first_yes_at = ?, contact_blocked = MAX(contact_blocked, ?) WHERE id = ?",
+                 " clarification_status = ?, first_yes_at = ?, contact_blocked = CASE WHEN ? = 1 THEN 1 ELSE contact_blocked END WHERE id = ?",
                  (status, plus, json.dumps(diet), now, clarification, first_yes,
                   1 if interp.intent == "STOP" else 0, guest_pk))
 
@@ -354,7 +355,7 @@ def list_responses(conn: sqlite3.Connection, event_id: str) -> list[dict]:
         "SELECT r.id, r.from_address, r.subject, r.raw_text, r.intent, r.plus_ones, r.dietary, r.ai_result,"
         " r.interpreter, r.received_at, r.processed_at, g.guest_id, g.name AS guest_name"
         " FROM rsvp_responses r JOIN guests g ON g.id = r.guest_pk JOIN events e ON e.id = r.event_pk"
-        " WHERE e.event_id = ? ORDER BY r.id",
+        " WHERE lower(e.event_id) = lower(?) ORDER BY r.id",
         (event_id,),
     ).fetchall()
     out = []
@@ -426,7 +427,7 @@ def claim_followup(conn: sqlite3.Connection, *, event_pk: int, guest_pk: int, ki
         try:
             cur = conn.execute(
                 "INSERT INTO email_logs (event_pk, guest_pk, direction, kind, status, transport, message_id,"
-                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', ?, 'SENDING', ?, ?, ?, ?, ?, ?)",
+                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', ?, 'SENDING', ?, ?, ?, ?, ?, ?) RETURNING id",
                 (event_pk, guest_pk, kind, transport_name, message.message_id, message.to, message.subject,
                  message.body, stamp))
         except sqlite3.IntegrityError:
@@ -438,7 +439,7 @@ def claim_followup(conn: sqlite3.Connection, *, event_pk: int, guest_pk: int, ki
         else:
             conn.execute("UPDATE guests SET clarification_status = 'SENT', clarification_sent_at = ? WHERE id = ?",
                          (stamp, guest_pk))
-        return cur.lastrowid
+        return cur.fetchone()[0]
 
 
 def finish_followup(conn: sqlite3.Connection, *, log_id: int, guest_pk: int, kind: str, error: str | None, now) -> None:
@@ -524,12 +525,12 @@ def claim_notice(conn: sqlite3.Connection, *, event_pk: int, guest_pk: int, mess
         try:
             cur = conn.execute(
                 "INSERT INTO email_logs (event_pk, guest_pk, direction, kind, status, transport, message_id,"
-                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', 'WAITLIST_NOTICE', 'SENDING', ?, ?, ?, ?, ?, ?)",
+                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', 'WAITLIST_NOTICE', 'SENDING', ?, ?, ?, ?, ?, ?) RETURNING id",
                 (event_pk, guest_pk, transport_name, message.message_id, message.to, message.subject, message.body,
                  now.isoformat(timespec="seconds")))
         except sqlite3.IntegrityError:
             return None
-        return cur.lastrowid
+        return cur.fetchone()[0]
 
 
 # ---- emails to the host at window close ---------------------------------------------
@@ -572,12 +573,12 @@ def claim_host_email(conn: sqlite3.Connection, *, event_pk: int, guest_pk: int |
         try:
             cur = conn.execute(
                 "INSERT INTO email_logs (event_pk, guest_pk, direction, kind, status, transport, message_id,"
-                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', ?, 'SENDING', ?, ?, ?, ?, ?, ?)",
+                " recipient, subject, body, created_at) VALUES (?, ?, 'OUT', ?, 'SENDING', ?, ?, ?, ?, ?, ?) RETURNING id",
                 (event_pk, guest_pk, kind, transport_name, message.message_id, message.to, message.subject,
                  message.body, now.isoformat(timespec="seconds")))
         except sqlite3.IntegrityError:
             return None
-        return cur.lastrowid
+        return cur.fetchone()[0]
 
 
 def finish_host_email(conn: sqlite3.Connection, *, log_id: int, event_pk: int, guest_pk: int | None, kind: str,

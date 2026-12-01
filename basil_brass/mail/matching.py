@@ -62,7 +62,7 @@ def resolve(conn: sqlite3.Connection, msg: InboundMessage) -> tuple[Match | None
     tag = event_id_from_subject(msg.subject)
     event = None
     if tag:
-        event = conn.execute("SELECT id FROM events WHERE event_id = ?", (tag,)).fetchone()
+        event = conn.execute("SELECT id FROM events WHERE lower(event_id) = lower(?)", (tag,)).fetchone()
 
     if thread is None and not tag:
         return None, "no_event_info"

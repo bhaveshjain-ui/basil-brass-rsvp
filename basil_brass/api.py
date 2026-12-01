@@ -6,12 +6,12 @@ import io
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
-from fastapi import FastAPI, File, Query, UploadFile
+from fastapi import FastAPI, File, Query, Request, UploadFile
 from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import clock, repository, scheduler
+from . import clock, deploy, repository, scheduler
 from . import closing as event_closing
 from .ai import ai_mode, get_interpreter
 from .db import connect
@@ -41,6 +41,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Basil & Brass RSVP", lifespan=lifespan)
+app.middleware("http")(deploy.access_control)   # password / fail-closed protection (see deploy.py)
 
 
 def _summary(result: RosterResult) -> dict:
@@ -323,6 +324,26 @@ def advance_time(body: AdvanceTime):
         else:
             return JSONResponse({"error": "Give minutes between 1 and 10080, or reset: true."}, status_code=422)
         return _clock_info(conn)
+
+
+@app.get(deploy.HEALTH_PATH)
+def healthz():
+    """Public configuration check: flags only, no data and no secrets."""
+    info, status = deploy.health(STATIC_DIR)
+    return JSONResponse(info, status_code=status)
+
+
+@app.get(deploy.CRON_PATH)
+def cron_tick(request: Request):
+    """The scheduler for hosts without a background thread (Vercel Cron, or any external pinger).
+
+    Requires `Authorization: Bearer $CRON_SECRET`. Does exactly what the background thread does each time it wakes:
+    read new replies, send due reminders/clarifications, allocate seats and email the host for closed events.
+    """
+    refused = deploy.check_cron_request(request)
+    if refused is not None:
+        return refused
+    return scheduler.tick().as_dict()
 
 
 @app.get("/api/template")

@@ -23,13 +23,15 @@ class SimulatedInbox(Receiver):
         key = message.dedupe_key()
         with self.conn:
             cur = self.conn.execute(
-                "INSERT OR IGNORE INTO inbox_messages (dedupe_key, message_id, from_address, subject, body,"
-                " in_reply_to, refs, received_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')",
+                "INSERT INTO inbox_messages (dedupe_key, message_id, from_address, subject, body,"
+                " in_reply_to, refs, received_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'NEW')"
+                " ON CONFLICT (dedupe_key) DO NOTHING RETURNING id",
                 (key, message.message_id, message.from_address, message.subject, message.body,
                  message.in_reply_to, " ".join(message.references), message.received_iso()),
             )
-        if cur.rowcount == 1:
-            return cur.lastrowid, True
+            row = cur.fetchone()          # None when the email was already there (nothing inserted)
+        if row is not None:
+            return row[0], True
         row = self.conn.execute("SELECT id FROM inbox_messages WHERE dedupe_key = ?", (key,)).fetchone()
         return row["id"], False
 

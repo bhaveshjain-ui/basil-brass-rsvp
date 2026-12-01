@@ -86,6 +86,10 @@ def last_tick(conn) -> dict | None:
 # ---- background thread ----------------------------------------------------------
 
 def scheduler_enabled() -> bool:
+    """Whether the background thread runs. It never does on Vercel (functions are short-lived there);
+    the cron endpoint /api/cron/tick does the same work on a schedule instead."""
+    if os.environ.get("VERCEL"):
+        return False
     return (os.environ.get("BASIL_BRASS_SCHEDULER") or "on").strip().lower() not in {"off", "0", "false", "no"}
 
 

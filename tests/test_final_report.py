@@ -315,8 +315,10 @@ def test_database_allows_one_final_headcount_and_one_escalation_per_vip(event):
     with closing(connect()) as c:
         with pytest.raises(sqlite3.IntegrityError):
             c.execute(sql, (ev[0], None, "FINAL_HEADCOUNT", "SENT"))
+        c.rollback()   # (Postgres, unlike SQLite, fails the whole transaction after a violation)
         with pytest.raises(sqlite3.IntegrityError):
             c.execute(sql, (ev[0], ev[1], "ESCALATION", "SENDING"))
+        c.rollback()
         c.execute(sql, (ev[0], None, "FINAL_HEADCOUNT", "FAILED"))              # failed attempts do not count
 
 
