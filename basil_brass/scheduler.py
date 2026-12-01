@@ -103,7 +103,7 @@ def interval_seconds() -> float:
 def automatic_sending_allowed() -> bool:
     """In real-email mode the background thread stays paused unless explicitly allowed."""
     try:
-        if email_mode() != "smtp":
+        if email_mode() not in ("smtp", "resend"):
             return True
     except ConfigError:
         return False

@@ -459,7 +459,7 @@
         invitationCard(data.event, data.email_mode),
         followupCard(data.event, data.clock, data.email_mode === "simulated"), rsvpCard(data.event),
         allocationCard(data.allocation, data.event), hostReportCard(data)];
-      if (data.email_mode === "simulated") cards.push(simulateCard(data.event, data.guests, data.ai_mode));
+      if (data.email_mode === "simulated" || data.email_mode === "resend") cards.push(simulateCard(data.event, data.guests, data.ai_mode));
       cards.push(responsesCard(replies.responses || []), guestCard(data.guests), emailCard(mails.emails || []));
       const stack = el("div", "stack");
       stack.append.apply(stack, cards);

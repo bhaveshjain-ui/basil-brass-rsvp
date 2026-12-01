@@ -41,7 +41,16 @@ often. Reminders and the window closing need much finer timing (for example ever
 Each call is safe to repeat: every email is reserved in the database first and unique constraints stop duplicates, so overlapping or
 repeated calls never send the same email twice.
 
-## Real email
+## Real email with Resend
+
+Set `BASIL_BRASS_EMAIL_MODE=resend`, `BASIL_BRASS_RESEND_API_KEY` (Sensitive) and `BASIL_BRASS_SCHEDULER_SMTP=on` (so the scheduler may send).
+Until you verify your own domain at resend.com/domains, Resend only delivers to the address your Resend account was created with
+and the sender must be `onboarding@resend.dev` (the default). `BASIL_BRASS_RESEND_ALLOWED_TO` (comma-separated) refuses every other
+recipient before anything is sent; guests you do not list show as FAILED in the email log. After verifying a domain, set
+`BASIL_BRASS_FROM_ADDRESS` to an address on it and remove the allow-list. Replies are still entered on the event page
+(Resend inbound needs a domain); the time-travel buttons are off in this mode, so use short RSVP windows (a few minutes) for tests.
+
+## Real email (SMTP)
 
 Not enabled by this deployment. Everything is simulated until you set `BASIL_BRASS_EMAIL_MODE=smtp` plus the SMTP/IMAP settings (see
 `REAL_EMAIL_TEST_PLAN.md`). In that mode the cron endpoint refuses to send unless `BASIL_BRASS_SCHEDULER_SMTP=on` is also set. Do the

@@ -254,8 +254,8 @@ def _outcomes(conn):
 def simulate_reply(reply: SimulatedReply):
     """Test helper: drop a guest reply into the simulated inbox (and, by default, process it)."""
     try:
-        if email_mode() != "simulated":
-            return JSONResponse({"error": "The simulated inbox is only available in simulated email mode."},
+        if email_mode() not in ("simulated", "resend"):
+            return JSONResponse({"error": "The simulated inbox is only available in simulated or resend email mode."},
                                 status_code=409)
         interpreter = get_interpreter() if reply.process else None
     except ConfigError as exc:

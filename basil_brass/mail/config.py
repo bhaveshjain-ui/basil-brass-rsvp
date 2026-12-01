@@ -1,9 +1,11 @@
 """Email settings, all read from environment variables (nothing is hard-coded).
 
-BASIL_BRASS_EMAIL_MODE     simulated (default) | smtp
+BASIL_BRASS_EMAIL_MODE     simulated (default) | smtp | resend
 BASIL_BRASS_FROM_ADDRESS   sender address (smtp mode: defaults to the SMTP user)
 BASIL_BRASS_SIM_FAIL       simulated mode only: comma-separated addresses that should fail (for testing)
 
+Resend (sending): BASIL_BRASS_RESEND_API_KEY, BASIL_BRASS_FROM_ADDRESS (default: Basil & Brass <onboarding@resend.dev>),
+                  BASIL_BRASS_RESEND_ALLOWED_TO (optional comma-separated list; anyone else is refused before sending)
 SMTP (sending):   BASIL_BRASS_SMTP_HOST, _PORT (587), _USER, _PASSWORD, _SECURITY (starttls | ssl | none)
 IMAP (receiving): BASIL_BRASS_IMAP_HOST, _PORT (993), _USER, _PASSWORD, _FOLDER (INBOX)
 """
@@ -24,8 +26,8 @@ def _env(name: str, default: str | None = None) -> str | None:
 
 def email_mode() -> str:
     mode = (_env("EMAIL_MODE", "simulated") or "simulated").lower()
-    if mode not in {"simulated", "smtp"}:
-        raise ConfigError(f'BASIL_BRASS_EMAIL_MODE must be "simulated" or "smtp", not "{mode}".')
+    if mode not in {"simulated", "smtp", "resend"}:
+        raise ConfigError(f'BASIL_BRASS_EMAIL_MODE must be "simulated", "smtp" or "resend", not "{mode}".')
     return mode
 
 
@@ -62,6 +64,25 @@ class SmtpSettings:
         return cls(host, port, user, _env("SMTP_PASSWORD"), security, from_address)
 
 
+DEFAULT_RESEND_FROM = "Basil & Brass <onboarding@resend.dev>"
+
+
+@dataclass
+class ResendSettings:
+    api_key: str
+    from_address: str
+    allowed_to: set[str] | None   # None = no restriction
+
+    @classmethod
+    def from_env(cls) -> "ResendSettings":
+        key = _env("RESEND_API_KEY")
+        if not key:
+            raise ConfigError("Resend mode is selected but BASIL_BRASS_RESEND_API_KEY is missing.")
+        raw = _env("RESEND_ALLOWED_TO")
+        allowed = {a.strip().lower() for a in raw.split(",") if a.strip()} if raw else None
+        return cls(key, _env("FROM_ADDRESS", DEFAULT_RESEND_FROM), allowed)
+
+
 @dataclass
 class ImapSettings:
     host: str
@@ -88,4 +109,6 @@ def from_address() -> str:
     """The From address used on outgoing mail in the current mode."""
     if email_mode() == "smtp":
         return SmtpSettings.from_env().from_address
+    if email_mode() == "resend":
+        return ResendSettings.from_env().from_address
     return _env("FROM_ADDRESS", DEFAULT_FROM)
