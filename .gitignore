@@ -1,0 +1,9 @@
+data/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.db
+.env
+.env.*
+real_test_roster.xlsx
+.claude/

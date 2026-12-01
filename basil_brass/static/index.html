@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basil &amp; Brass RSVP</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Basil &amp; Brass Events</h1>
+  <p>RSVP Management &middot; Roster upload</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Upload guest roster</h2>
+    <p class="muted">Upload the Excel (.xlsx) file for one event. It must contain a <b>Guests</b> sheet and an <b>Event</b> sheet.
+      <a href="/api/template" download>Download the sample template</a>.</p>
+    <form id="form">
+      <input type="file" id="file" accept=".xlsx" required>
+      <button type="submit" id="submit">Validate file</button>
+    </form>
+    <p class="muted small">Validating only checks the file. An event is saved only when you click Create event. No emails are sent.</p>
+  </section>
+  <div id="result" aria-live="polite"></div>
+  <section class="card">
+    <h2>Saved events</h2>
+    <div id="events"><p class="muted">Loading&hellip;</p></div>
+  </section>
+  <section class="card" id="unmatched-card" hidden>
+    <h2>Unmatched replies</h2>
+    <p class="muted small">Emails that could not be tied to exactly one event and guest. They were not applied to anyone.</p>
+    <div id="unmatched"></div>
+  </section>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
