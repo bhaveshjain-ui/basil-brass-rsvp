@@ -1,82 +1,122 @@
 (function () {
   const box = document.getElementById("dashboard");
   const id = new URLSearchParams(window.location.search).get("id");
-  let notice = null; // message shown after sending invitations
+  let notice_ = null;   // message shown after sending invitations
+  let followNotice = null;
 
   function fail(msg, heading) {
     box.replaceChildren(errorCard({ errors: [msg] }, heading));
   }
 
-  function eventCard(e) {
-    const card = el("section", "card ok");
-    card.appendChild(el("h2", null, e.event_name));
-    card.appendChild(el("p", "muted", "Event ID " + e.event_id));
+  function when(iso) {
+    return iso ? iso.replace("T", " ").replace("+00:00", " UTC") : "-";
+  }
+
+  function btn(label, cls, onClick) {
+    const b = el("button", "btn" + (cls ? " " + cls : ""), label);
+    b.type = "button";
+    if (onClick) b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function section(idAttr, extra) {
+    const s = el("section", "card" + (extra ? " " + extra : ""));
+    if (idAttr) s.id = idAttr;
+    return s;
+  }
+
+  function note(n) { return notice(n.cls, n.text); }
+
+  // ---------- hero + lifecycle ----------
+  function heroCard(e, a) {
+    const card = el("section", "hero");
+    card.id = "sec-overview";
+    const row = el("div", "title-row");
+    row.appendChild(el("h2", null, e.event_name));
+    const chips = el("div", "chips");
+    chips.appendChild(chip(e.event_id, "ink"));
+    chips.appendChild(chip(a.final ? "Window closed" : e.window_open ? "RSVP window open" : "Not started", a.final ? "ok" : e.window_open ? "warn" : "mute"));
+    row.appendChild(chips);
+    card.appendChild(row);
+    card.appendChild(el("p", null, "Host " + e.host_email + " · capacity " + e.venue_capacity + " · RSVP window " + duration(e.rsvp_window_minutes)));
     card.appendChild(statTiles([
-      ["Total guests", e.total_guests], ["VIPs", e.vip_count],
-      ["Non-VIPs", e.non_vip_count], ["Pending", e.pending_count],
-    ]));
-    card.appendChild(el("h3", null, "Event details"));
-    card.appendChild(detailList([
-      ["Event capacity", String(e.venue_capacity)],
-      ["RSVP window", duration(e.rsvp_window_minutes)],
-      ["Reminder interval", duration(e.reminder_gap_minutes)],
-      ["Host email", e.host_email],
+      ["Total guests", e.total_guests], ["VIPs", e.vip_count], ["Non-VIPs", e.non_vip_count], ["Pending", e.pending_count],
     ]));
     return card;
   }
 
+  function stepperCard(data) {
+    const e = data.event, a = data.allocation, f = data.host_report.final_headcount;
+    const invited = e.invitations_sent > 0 && e.invitations_pending === 0 && e.invitations_failed === 0;
+    const reportSent = f && f.status === "SENT";
+    const steps = [
+      { t: "Roster loaded", s: e.total_guests + " guests", done: true },
+      { t: "Invitations", s: invited ? "all sent" : e.invitations_sent + " of " + e.total_guests + " sent", done: invited },
+      { t: "Collecting replies", s: e.responses_received + " received", done: a.final },
+      { t: "Window closed", s: a.final ? "seats allocated" : e.rsvp_closes_at ? "closes " + when(e.rsvp_closes_at) : "after invitations", done: a.final },
+      { t: "Host report", s: reportSent ? "sent" : a.final ? "sending" : "at close", done: reportSent },
+    ];
+    let current = steps.findIndex(function (s) { return !s.done; });
+    const wrap = el("div", "stepper");
+    steps.forEach(function (s, i) {
+      const d = el("div", "step" + (s.done ? " done" : i === current ? " current" : ""));
+      const t = el("div");
+      t.appendChild(document.createTextNode(s.t));
+      t.appendChild(el("small", null, s.s));
+      d.appendChild(t);
+      wrap.appendChild(d);
+    });
+    return wrap;
+  }
+
+  // ---------- invitations ----------
   function invitationCard(e, mode) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Invitations"));
-    if (mode === "simulated") {
-      card.appendChild(el("p", "muted small", "Email mode: SIMULATED. No real emails are sent; each one is recorded in the email log below."));
-    } else {
-      card.appendChild(el("p", "warn small", "Email mode: " + mode.toUpperCase() + ". Real emails will be sent to guests."));
+    const card = section("sec-invitations");
+    card.appendChild(cardHead("Invitations", mode === "simulated"
+      ? "Email mode: SIMULATED. No real emails are sent; each one is recorded in the email log below."
+      : null, "send", chip(mode.toUpperCase(), mode === "simulated" ? "ok" : "bad")));
+    if (mode !== "simulated") {
+      card.appendChild(el("p", "notice warn", "Email mode: " + mode.toUpperCase() + ". Real emails will be sent to guests."));
     }
     card.appendChild(statTiles([
-      ["Total guests", e.total_guests], ["Invitations sent", e.invitations_sent],
-      ["Invitations pending", e.invitations_pending], ["Failed invitations", e.invitations_failed],
+      ["Total guests", e.total_guests], ["Invitations sent", e.invitations_sent, "ok"],
+      ["Invitations pending", e.invitations_pending, e.invitations_pending ? "warn" : ""],
+      ["Failed invitations", e.invitations_failed, e.invitations_failed ? "bad" : ""],
     ]));
     const actions = el("div", "actions");
     const todo = e.invitations_pending + e.invitations_failed;
     const label = todo === 0 ? "All invitations sent"
       : e.invitations_failed && !e.invitations_pending ? "Retry " + e.invitations_failed + " failed"
       : e.invitations_sent ? "Send remaining (" + todo + ")" : "Send invitations";
-    const btn = el("button", null, label);
-    btn.type = "button";
-    btn.disabled = todo === 0;
-    btn.addEventListener("click", function () { send(btn); });
-    actions.appendChild(btn);
+    const b = btn(label, null, function () { send(b); });
+    b.disabled = todo === 0;
+    actions.appendChild(b);
     actions.appendChild(el("span", "muted small", todo === 0
       ? "All guests have been invited. Nobody can be emailed twice."
       : "Sends one invitation to each guest who has not received one."));
     card.appendChild(actions);
-    if (notice) card.appendChild(el("p", notice.cls, notice.text));
+    if (notice_) card.appendChild(note(notice_));
     return card;
   }
 
+  // ---------- RSVP responses ----------
   function rsvpCard(e) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "RSVP responses"));
+    const card = section("sec-rsvp");
+    card.appendChild(cardHead("RSVP responses", "Pending = invited guests who have not replied yet. Counts are per guest, using their latest answer.", "chat"));
     card.appendChild(statTiles([
       ["Invitations sent", e.invitations_sent], ["Responses received", e.responses_received],
-      ["YES", e.yes_count], ["NO", e.no_count], ["UNCLEAR", e.unclear_count],
-      ["STOP", e.stop_count], ["Pending responses", e.responses_pending],
-      ["Unclear after clarification", e.unclear_after_clarification_count],
+      ["YES", e.yes_count, "ok"], ["NO", e.no_count, "bad"], ["UNCLEAR", e.unclear_count, "warn"],
+      ["STOP", e.stop_count, "mute"], ["Pending responses", e.responses_pending],
+      ["Unclear after clarification", e.unclear_after_clarification_count, "warn"],
     ]));
-    card.appendChild(el("p", "muted small", "Pending = invited guests who have not replied yet. Counts are per guest, using their latest answer."));
     return card;
   }
 
-  let followNotice = null;
-
-  function when(iso) {
-    return iso ? iso.replace("T", " ").replace("+00:00", " UTC") : "-";
-  }
-
+  // ---------- communication tracking ----------
   function followupCard(e, clk, simulated) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Communication tracking"));
+    const card = section("sec-tracking");
+    card.appendChild(cardHead("Communication tracking",
+      "A scheduler runs in the background and handles new replies before sending anything.", "clock"));
     card.appendChild(statTiles([
       ["Invitations sent", e.invitations_sent], ["First reminders", e.reminders_1_sent],
       ["Second reminders", e.reminders_2_sent], ["Clarifications", e.clarifications_sent],
@@ -84,19 +124,16 @@
       [e.allocation_final ? "No reply at close" : "Awaiting response", e.responses_pending],
       [e.allocation_final ? "Unclear at close (declined)" : "Unresolved responses", e.unresolved_count],
     ]));
+    card.appendChild(el("h3", null, "Timing"));
     card.appendChild(detailList([
       ["RSVP window", e.rsvp_closes_at ? (e.window_open ? "open until " : "closed at ") + when(e.rsvp_closes_at)
         : "starts when invitations are sent"],
       ["Reminder gap", duration(e.reminder_gap_minutes) + ", at most 2 reminders"],
       ["Application time", when(clk.now) + (clk.offset_minutes ? " (simulated +" + clk.offset_minutes + " min)" : "")],
     ]));
-    card.appendChild(el("p", "muted small",
-      "Awaiting = invited, no reply yet. Unresolved = replied but unclear, clarification not settled yet. " +
-      "A scheduler runs in the background and handles new replies before sending anything."));
+    card.appendChild(el("p", "muted small", "Awaiting = invited, no reply yet. Unresolved = replied but unclear, clarification not settled yet."));
     const actions = el("div", "actions");
-    const run = el("button", null, "Run scheduler now");
-    run.type = "button";
-    run.addEventListener("click", async function () {
+    const run = btn("Run scheduler now", null, async function () {
       run.disabled = true;
       try {
         const res = await fetch("/api/scheduler/run", { method: "POST" });
@@ -114,9 +151,7 @@
     actions.appendChild(run);
     if (simulated && clk.can_advance) {
       [[15, "+15 min"], [60, "+1 hour"], [180, "+3 hours"]].forEach(function (p) {
-        const b = el("button", "secondary", "Advance " + p[1]);
-        b.type = "button";
-        b.addEventListener("click", async function () {
+        const b = btn("Advance " + p[1], "ghost", async function () {
           b.disabled = true;
           await fetch("/api/dev/advance-time", { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ minutes: p[0] }) });
@@ -126,55 +161,54 @@
         actions.appendChild(b);
       });
       if (clk.offset_minutes) {
-        const r = el("button", "secondary", "Reset time");
-        r.type = "button";
-        r.addEventListener("click", async function () {
+        actions.appendChild(btn("Reset time", "ghost", async function () {
           await fetch("/api/dev/advance-time", { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ reset: true }) });
           followNotice = null;
           load();
-        });
-        actions.appendChild(r);
+        }));
       }
     }
     card.appendChild(actions);
-    if (followNotice) card.appendChild(el("p", followNotice.cls, followNotice.text));
+    if (followNotice) card.appendChild(note(followNotice));
     return card;
   }
 
+  // ---------- seat allocation ----------
   function allocationCard(a, e) {
-    const card = el("section", "card" + (a.final ? " ok" : ""));
-    card.appendChild(el("h2", null, a.final ? "Seat allocation (FINAL)" : "Seat allocation (preview, not final)"));
-    if (a.final) {
-      card.appendChild(el("p", "muted small", "The RSVP window closed and seats were allocated on " + when(a.allocated_at) +
-        ". This result is stored and will not change. Waitlisted guests have been told."));
-    } else {
-      card.appendChild(el("p", "warn small", "Nobody has been given a seat yet. Seats are only decided when the RSVP window closes" +
+    const card = section("sec-allocation", a.final ? "good" : "");
+    card.appendChild(cardHead(a.final ? "Seat allocation (FINAL)" : "Seat allocation (preview, not final)",
+      a.final ? "The RSVP window closed and seats were allocated on " + when(a.allocated_at) +
+        ". This result is stored and will not change. Waitlisted guests have been told." : null,
+      "chart", chip(a.final ? "FINAL" : "PREVIEW", a.final ? "ok" : "warn")));
+    if (!a.final) {
+      card.appendChild(el("p", "notice caution", "Nobody has been given a seat yet. Seats are only decided when the RSVP window closes" +
         (e.rsvp_closes_at ? " (" + when(e.rsvp_closes_at) + ")" : "") + ", so a late VIP can still take priority. " +
         "This preview uses the same rules, but no guest has been told anything."));
     }
     card.appendChild(statTiles([
       ["Capacity", a.capacity], ["Seats requested (YES)", a.seats_requested],
-      [a.final ? "Seats taken" : "Seats if closed now", a.seats_taken], ["Seats left", a.seats_remaining],
+      [a.final ? "Seats taken" : "Seats if closed now", a.seats_taken, "ok"], ["Seats left", a.seats_remaining],
     ]));
     const c = a.counts;
+    card.appendChild(el("h3", null, a.final ? "Outcomes" : "Outcomes (preview)"));
     card.appendChild(statTiles([
-      [a.final ? "Attending" : "Attending (preview)", c.ATTENDING], [a.final ? "Waitlisted" : "Waitlisted (preview)", c.WAITLISTED],
-      ["Declined", c.DECLINED], ["No reply", c.NO_REPLY], ["Undecided", c.UNDECIDED],
+      [a.final ? "Attending" : "Attending (preview)", c.ATTENDING, "ok"], [a.final ? "Waitlisted" : "Waitlisted (preview)", c.WAITLISTED, "warn"],
+      ["Declined", c.DECLINED, "bad"], ["No reply", c.NO_REPLY, "mute"], ["Undecided", c.UNDECIDED, "mute"],
     ]));
     if (a.final && e.vip_no_reply_count) {
-      card.appendChild(el("p", "warn small", e.vip_no_reply_count + " VIP guest(s) never replied and are not counted. The host should be told."));
+      card.appendChild(el("p", "notice warn", e.vip_no_reply_count + " VIP guest(s) never replied and are not counted. The host should be told."));
     }
-    card.appendChild(el("p", "muted small",
-      "Rules: VIPs first, then others by the time of their first YES. Plus-ones take seats. A party that does not fit is " +
+    card.appendChild(el("p", "muted small", "Rules: VIPs first, then others by the time of their first YES. Plus-ones take seats. A party that does not fit is " +
       "waitlisted whole, and later smaller parties can still fill the remaining seats. Declined = NO, STOP, or still unclear " +
       "after the clarification (tagged UNCLEAR_AFTER_CLARIFICATION). No reply = never answered."));
     return card;
   }
 
+  // ---------- host report ----------
   function hostReportCard(data) {
-    const card = el("section", "card" + (data.allocation.final ? " ok" : ""));
-    card.appendChild(el("h2", null, "Report to the host"));
+    const card = section("sec-report", data.allocation.final ? "good" : "");
+    card.appendChild(cardHead("Report to the host", null, "file"));
     const hr = data.host_report, f = hr.final_headcount;
     if (!data.allocation.final) {
       card.appendChild(el("p", "muted", "Sent automatically when the RSVP window closes: one \"Final headcount\" email, plus an " +
@@ -188,7 +222,7 @@
       ["Escalations (VIPs with no reply)", hr.escalations.length ? hr.escalations.map(function (x) {
         return x.guest_id + " (" + x.name + "): " + x.status; }).join("; ") : "none"],
     ]));
-    if (f.last_error && !sent) card.appendChild(el("p", "warn small", "Last error: " + f.last_error));
+    if (f.last_error && !sent) card.appendChild(el("p", "notice warn", "Last error: " + f.last_error));
     const r = data.final_report;
     card.appendChild(el("h3", null, "Report contents"));
     card.appendChild(el("pre", null, r.lines.map(function (l) { return l.guest_id + " | " + l.final_status + " | " + l.headcount; }).join("\n") +
@@ -199,12 +233,19 @@
     return card;
   }
 
+  // ---------- simulate a reply ----------
+  function field(label, control) {
+    const f = el("div", "field");
+    f.appendChild(el("label", null, label));
+    f.appendChild(control);
+    return f;
+  }
+
   function simulateCard(e, guests, aiMode) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Simulate a guest reply"));
-    card.appendChild(el("p", "muted small", "Test tool: drops an email into the simulated inbox, then reads it. Interpreter: " +
-      (aiMode === "claude" ? "Claude (real API)" : "built-in rules (development stand-in)") + "."));
-    const form = el("form", "stack");
+    const card = section("sec-simulate");
+    card.appendChild(cardHead("Simulate a guest reply", "Test tool: drops an email into the simulated inbox, then reads it. Interpreter: " +
+      (aiMode === "claude" ? "Claude (real API)" : "built-in rules (development stand-in)") + ".", "flask"));
+    const form = el("form", "form-narrow");
     const sel = el("select");
     guests.forEach(function (g) {
       const o = el("option", null, g.guest_id + " · " + g.name + " · " + g.email);
@@ -212,19 +253,21 @@
       sel.appendChild(o);
     });
     const subject = el("input");
+    subject.type = "text";
     subject.value = "Re: [" + e.event_id + "] RSVP Confirmation – " + e.event_name;
     const body = el("textarea");
     body.rows = 3;
     body.placeholder = "e.g. Yes, I'll be there with my wife. She is vegetarian.";
     body.required = true;
-    const btn = el("button", null, "Deliver reply");
-    btn.type = "submit";
-    const result = el("p", "small");
-    form.append(el("label", null, "From guest"), sel, el("label", null, "Subject"), subject,
-      el("label", null, "Reply text"), body, btn, result);
+    const submit = el("button", "btn", "Deliver reply");
+    submit.type = "submit";
+    const result = el("p", "notice warn");
+    result.hidden = true;
+    form.append(field("From guest", sel), field("Subject", subject), field("Reply text", body), submit, result);
     form.addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      btn.disabled = true;
+      submit.disabled = true;
+      result.hidden = true;
       try {
         const res = await fetch("/api/inbox/simulate", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -232,25 +275,30 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          result.className = "warn small";
           result.textContent = data.error || "Could not deliver the reply.";
-          btn.disabled = false;
+          result.hidden = false;
+          submit.disabled = false;
           return;
         }
         await load();
       } catch (err) {
-        result.className = "warn small";
         result.textContent = "Could not reach the server.";
-        btn.disabled = false;
+        result.hidden = false;
+        submit.disabled = false;
       }
     });
     card.appendChild(form);
     return card;
   }
 
+  // ---------- replies ----------
+  function intentTone(i) {
+    return { YES: "ok", NO: "bad", UNCLEAR: "warn", STOP: "mute" }[i] || "";
+  }
+
   function responsesCard(list) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Guest replies (" + list.length + ")"));
+    const card = section("sec-replies");
+    card.appendChild(cardHead("Guest replies (" + list.length + ")", null, "chat"));
     if (!list.length) {
       card.appendChild(el("p", "muted", "No replies yet."));
       return card;
@@ -258,11 +306,12 @@
     list.forEach(function (r) {
       const d = el("details", "mail");
       const s = el("summary");
-      s.appendChild(el("span", "tag intent-" + r.intent.toLowerCase(), r.intent));
-      s.appendChild(document.createTextNode(" " + r.guest_id + " (" + r.guest_name + ")" +
+      s.appendChild(chip(r.intent, intentTone(r.intent)));
+      s.appendChild(el("span", null, r.guest_id + " (" + r.guest_name + ")" +
         (r.intent === "YES" ? " · +" + r.plus_ones : "") +
         (r.dietary.length ? " · " + r.dietary.join(", ") : "")));
       d.appendChild(s);
+      const body = el("div", "body");
       const cols = el("div", "cols");
       const left = el("div");
       left.appendChild(el("h3", null, "Original reply"));
@@ -286,50 +335,74 @@
         right.appendChild(el("pre", null, JSON.stringify(ai.raw_output, null, 1)));
       }
       cols.append(left, right);
-      d.appendChild(cols);
+      body.appendChild(cols);
+      d.appendChild(body);
       card.appendChild(d);
     });
     return card;
   }
 
-  function outcomeText(g) {
-    if (g.final_status) {
-      return g.final_status + (g.final_status === "ATTENDING" ? " (" + g.seats + ")" : "");
-    }
-    if (g.preview_status) return "preview: " + g.preview_status + (g.preview_status === "ATTENDING" ? " (" + g.preview_seats + ")" : "");
-    return "-";
+  // ---------- guests ----------
+  function outcomeTone(s) {
+    return { ATTENDING: "ok", WAITLISTED: "warn", DECLINED: "bad", NO_REPLY: "mute", UNDECIDED: "mute" }[s] || "mute";
   }
 
-  function outcomeClass(g) {
-    return (g.final_status || g.preview_status || "none").toLowerCase() + (g.final_status ? "" : " preview");
+  function outcomeChip(g) {
+    const status = g.final_status || g.preview_status;
+    if (!status) return el("span", "muted", "-");
+    const seats = g.final_status ? g.seats : g.preview_seats;
+    const c = chip((g.final_status ? "" : "preview: ") + status + (status === "ATTENDING" ? " (" + seats + ")" : ""),
+      outcomeTone(status) + (g.final_status ? "" : " preview"));
+    if (g.final_reason) c.title = "Reason: " + g.final_reason;
+    return c;
   }
 
   function guestCard(guests) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Guests"));
-    const table = el("table");
+    const card = section("sec-guests");
+    card.appendChild(cardHead("Guests (" + guests.length + ")", null, "users"));
+    const wrap = el("div", "table-wrap");
+    const table = el("table", "table");
+    const thead = el("thead");
     const head = el("tr");
-    ["ID", "Name", "Email", "VIP", "RSVP", "+1", "Dietary", "Follow-ups", "Outcome", "Invitation"].forEach(function (h) { head.appendChild(el("th", null, h)); });
-    table.appendChild(head);
+    ["ID", "Guest", "VIP", "RSVP", "+1", "Dietary", "Follow-ups", "Outcome", "Invitation"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+    thead.appendChild(head);
+    table.appendChild(thead);
+    const tbody = el("tbody");
     guests.forEach(function (g) {
       const tr = el("tr");
-      [g.guest_id, g.name, g.email, g.is_vip ? "Yes" : "No", g.status,
-        g.status === "YES" ? String(g.plus_ones) : "-", g.dietary.join(", ") || "-",
-        "R" + g.reminder_count + "/2 · C: " + g.clarification_status.toLowerCase(), outcomeText(g), g.invite_status].forEach(function (v, i) {
-        const td = el("td", i === 9 ? "inv-" + v.toLowerCase() : i === 4 ? "rsvp-" + v.toLowerCase() : i === 8 ? "out-" + outcomeClass(g) : null, v);
-        if (i === 8 && g.final_reason) td.title = "Reason: " + g.final_reason;
-        if (i === 4 && g.counts_as) td.title = "Counts as " + g.counts_as;
-        tr.appendChild(td);
-      });
-      table.appendChild(tr);
+      tr.appendChild(el("td", "id", g.guest_id));
+      const who = el("td", null, g.name);
+      who.appendChild(el("span", "sub", g.email));
+      tr.appendChild(who);
+      const vip = el("td");
+      vip.appendChild(g.is_vip ? chip("VIP", "ink") : el("span", "muted", "-"));
+      tr.appendChild(vip);
+      const rsvp = el("td");
+      const rc = chip(g.status, intentTone(g.status) || "mute");
+      if (g.counts_as) rc.title = "Counts as " + g.counts_as;
+      rsvp.appendChild(rc);
+      tr.appendChild(rsvp);
+      tr.appendChild(el("td", null, g.status === "YES" ? String(g.plus_ones) : "-"));
+      tr.appendChild(el("td", null, g.dietary.join(", ") || "-"));
+      tr.appendChild(el("td", null, "R" + g.reminder_count + "/2 · C: " + g.clarification_status.toLowerCase()));
+      const out = el("td");
+      out.appendChild(outcomeChip(g));
+      tr.appendChild(out);
+      const inv = el("td");
+      inv.appendChild(chip(g.invite_status, g.invite_status === "SENT" ? "ok" : g.invite_status === "FAILED" ? "bad" : "mute"));
+      tr.appendChild(inv);
+      tbody.appendChild(tr);
     });
-    card.appendChild(table);
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    card.appendChild(wrap);
     return card;
   }
 
+  // ---------- email log ----------
   function emailCard(emails) {
-    const card = el("section", "card");
-    card.appendChild(el("h2", null, "Email log (" + emails.length + ")"));
+    const card = section("sec-emails");
+    card.appendChild(cardHead("Email log (" + emails.length + ")", null, "mail"));
     if (!emails.length) {
       card.appendChild(el("p", "muted", "No emails yet."));
       return card;
@@ -337,21 +410,31 @@
     emails.forEach(function (m) {
       const d = el("details", "mail");
       const s = el("summary");
-      s.appendChild(el("span", "tag " + (m.status === "SENT" ? "ok" : "bad"), m.status));
-      s.appendChild(document.createTextNode(" "));
-      s.appendChild(el("span", "tag", m.kind.replace("_", " ")));
-      s.appendChild(document.createTextNode(" " + m.subject + " → " + m.recipient));
+      s.appendChild(chip(m.status, m.status === "SENT" ? "ok" : "bad"));
+      s.appendChild(chip(m.kind.replace("_", " ")));
+      s.appendChild(el("span", null, m.subject));
+      s.appendChild(el("span", "mail-meta", "→ " + m.recipient));
       d.appendChild(s);
-      d.appendChild(detailList([
+      const body = el("div", "body");
+      body.appendChild(detailList([
         ["Guest", (m.guest_id || "-") + (m.guest_name ? " (" + m.guest_name + ")" : "")],
         ["Sent via", m.transport || "-"],
         ["Time (UTC)", m.created_at],
       ]));
-      if (m.error) d.appendChild(el("p", "warn small", "Error: " + m.error));
-      d.appendChild(el("pre", null, m.body));
+      if (m.error) body.appendChild(el("p", "notice warn", "Error: " + m.error));
+      body.appendChild(el("pre", null, m.body));
+      d.appendChild(body);
       card.appendChild(d);
     });
     return card;
+  }
+
+  // ---------- load ----------
+  function setBadge(idAttr, n) {
+    const b = document.getElementById(idAttr);
+    if (!b) return;
+    b.textContent = String(n);
+    b.hidden = !n;
   }
 
   async function load() {
@@ -365,35 +448,49 @@
       const mails = await r2.json();
       const replies = await r3.json();
       document.title = data.event.event_id + " · Basil & Brass";
-      const cards = [eventCard(data.event), invitationCard(data.event, data.email_mode),
+      setEnvMode(data.email_mode);
+      setBadge("nav-guests", data.guests.length);
+      setBadge("nav-replies", (replies.responses || []).length);
+      setBadge("nav-emails", (mails.emails || []).length);
+      const openState = new Set(Array.prototype.map.call(box.querySelectorAll("details[open]"), function (d) {
+        return d.querySelector("summary").textContent;
+      }));
+      const cards = [heroCard(data.event, data.allocation), stepperCard(data),
+        invitationCard(data.event, data.email_mode),
         followupCard(data.event, data.clock, data.email_mode === "simulated"), rsvpCard(data.event),
         allocationCard(data.allocation, data.event), hostReportCard(data)];
       if (data.email_mode === "simulated") cards.push(simulateCard(data.event, data.guests, data.ai_mode));
       cards.push(responsesCard(replies.responses || []), guestCard(data.guests), emailCard(mails.emails || []));
-      box.replaceChildren.apply(box, cards);
+      const stack = el("div", "stack");
+      stack.append.apply(stack, cards);
+      box.replaceChildren(stack);
+      // keep any reply/email the user had expanded open after a refresh
+      box.querySelectorAll("details").forEach(function (d) {
+        if (openState.has(d.querySelector("summary").textContent)) d.open = true;
+      });
     } catch (err) {
       fail("Could not reach the server. Please try again.", "Event not loaded");
     }
   }
 
-  async function send(btn) {
-    btn.disabled = true;
-    btn.textContent = "Sending…";
+  async function send(b) {
+    b.disabled = true;
+    b.textContent = "Sending…";
     try {
       const res = await fetch("/api/event/invitations?id=" + encodeURIComponent(id), { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        notice = { cls: "warn", text: data.error || "Invitations could not be sent." };
+        notice_ = { cls: "warn", text: data.error || "Invitations could not be sent." };
       } else if (data.attempted === 0) {
-        notice = { cls: "muted", text: "Nothing to send: every guest already has an invitation." };
+        notice_ = { cls: "muted", text: "Nothing to send: every guest already has an invitation." };
       } else {
-        notice = {
+        notice_ = {
           cls: data.failed ? "warn" : "good",
           text: data.sent + " sent, " + data.failed + " failed" + (data.failed ? " (see the email log; you can retry)." : "."),
         };
       }
     } catch (err) {
-      notice = { cls: "warn", text: "Could not reach the server. Please try again." };
+      notice_ = { cls: "warn", text: "Could not reach the server. Please try again." };
     }
     load();
   }

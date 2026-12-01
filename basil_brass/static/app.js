@@ -4,6 +4,8 @@
   const button = document.getElementById("submit");
   const out = document.getElementById("result");
   const eventsBox = document.getElementById("events");
+  const drop = document.getElementById("drop");
+  const fileName = document.getElementById("file-name");
 
   function formData() {
     const fd = new FormData();
@@ -11,11 +13,32 @@
     return fd;
   }
 
+  function showFileName() {
+    const f = fileInput.files[0];
+    fileName.hidden = !f;
+    fileName.textContent = f ? f.name : "";
+    out.replaceChildren(); // a new file invalidates any earlier result
+  }
+  fileInput.addEventListener("change", showFileName);
+  ["dragenter", "dragover"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      showFileName();
+    }
+  });
+
   function validCard(data) {
     const s = data.summary;
-    const card = el("section", "card ok");
-    card.appendChild(el("h2", null, "✓ File is valid"));
-    card.appendChild(el("p", "muted", data.filename));
+    const card = el("section", "card good");
+    card.appendChild(cardHead("✓ File is valid", data.filename, "check"));
+    card.appendChild(statTiles([["Total guests", s.total_guests], ["VIPs", s.vip_count, "warn"], ["Non-VIPs", s.non_vip_count],
+      ["Venue capacity", s.venue_capacity, "ok"]]));
     card.appendChild(el("h3", null, "Event summary"));
     card.appendChild(detailList([
       ["Event name", s.event_name],
@@ -25,10 +48,8 @@
       ["RSVP window", duration(s.rsvp_window_minutes)],
       ["Reminder interval", duration(s.reminder_gap_minutes)],
     ]));
-    card.appendChild(el("h3", null, "Guests"));
-    card.appendChild(statTiles([["Total guests", s.total_guests], ["VIPs", s.vip_count], ["Non-VIPs", s.non_vip_count]]));
     const actions = el("div", "actions");
-    const create = el("button", null, "Create event");
+    const create = el("button", "btn", "Create event");
     create.type = "button";
     create.addEventListener("click", function () { createEvent(create); });
     actions.appendChild(create);
@@ -64,9 +85,10 @@
       out.appendChild(data.valid ? validCard(data)
         : errorCard(data, "File has problems (" + data.errors.length + ")"));
       if (!data.valid) {
-        const note = el("p", null, "The event cannot proceed. Please fix the problems above and upload again.");
+        const note = el("p", "notice warn", "The event cannot proceed. Please fix the problems below and upload again.");
         out.lastChild.insertBefore(note, out.lastChild.querySelector("ul"));
       }
+      out.lastChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
       out.appendChild(errorCard({ errors: ["Could not reach the server. Please try again."] }, "File has problems"));
     } finally {
@@ -80,27 +102,39 @@
       const res = await fetch("/api/events");
       const data = await res.json();
       eventsBox.replaceChildren();
+      const badge = document.getElementById("nav-count");
+      badge.hidden = !data.events.length;
+      badge.textContent = String(data.events.length);
       if (!data.events.length) {
-        eventsBox.appendChild(el("p", "muted", "No events yet. Upload a roster and create one."));
+        const empty = el("div", "empty");
+        empty.appendChild(el("b", null, "No events yet"));
+        empty.appendChild(el("span", null, "Upload a roster above and create your first event."));
+        eventsBox.appendChild(empty);
         return;
       }
-      const table = el("table");
-      const head = el("tr");
-      ["Event", "Name", "Guests", "Pending", "Capacity"].forEach(function (h) { head.appendChild(el("th", null, h)); });
-      table.appendChild(head);
+      const grid = el("div", "events-grid");
       data.events.forEach(function (e) {
-        const tr = el("tr");
-        const td = el("td");
-        const a = el("a", null, e.event_id);
+        const a = el("a", "event-card");
         a.href = "/event?id=" + encodeURIComponent(e.event_id);
-        td.appendChild(a);
-        tr.appendChild(td);
-        [e.event_name, e.total_guests, e.pending_count, e.venue_capacity].forEach(function (v) {
-          tr.appendChild(el("td", null, String(v)));
+        const top = el("div", "top");
+        const t = el("div");
+        t.appendChild(el("h3", null, e.event_name));
+        t.appendChild(el("span", "small muted", e.event_id));
+        top.appendChild(t);
+        top.appendChild(chip(e.pending_count + " pending", e.pending_count ? "warn" : "ok"));
+        a.appendChild(top);
+        const mini = el("div", "mini");
+        [["Guests", e.total_guests], ["Pending", e.pending_count], ["Capacity", e.venue_capacity]].forEach(function (p) {
+          const d = el("div");
+          d.appendChild(el("b", null, String(p[1])));
+          d.appendChild(el("span", null, p[0]));
+          mini.appendChild(d);
         });
-        table.appendChild(tr);
+        a.appendChild(mini);
+        a.appendChild(el("span", "open", "Open dashboard →"));
+        grid.appendChild(a);
       });
-      eventsBox.appendChild(table);
+      eventsBox.appendChild(grid);
     } catch (err) {
       eventsBox.replaceChildren(el("p", "muted", "Could not load saved events."));
     }
@@ -120,16 +154,19 @@
       const res = await fetch("/api/inbox?status=UNMATCHED");
       const data = await res.json();
       document.getElementById("unmatched-card").hidden = data.messages.length === 0;
+      document.getElementById("nav-unmatched").hidden = data.messages.length === 0;
       const list = document.getElementById("unmatched");
       list.replaceChildren();
       data.messages.forEach(function (m) {
         const d = el("details", "mail");
         const s = el("summary");
-        s.appendChild(el("span", "tag bad", "UNMATCHED"));
-        s.appendChild(document.createTextNode(" " + m.from_address + " – " + m.subject));
+        s.appendChild(chip("UNMATCHED", "bad"));
+        s.appendChild(el("span", null, m.from_address + " – " + m.subject));
         d.appendChild(s);
-        d.appendChild(el("p", "warn small", "Why: " + (REASONS[m.detail] || m.detail || "unknown")));
-        d.appendChild(el("pre", null, m.body));
+        const body = el("div", "body");
+        body.appendChild(el("p", "warn-ink small", "Why: " + (REASONS[m.detail] || m.detail || "unknown")));
+        body.appendChild(el("pre", null, m.body));
+        d.appendChild(body);
         list.appendChild(d);
       });
     } catch (err) { /* this list is optional */ }
