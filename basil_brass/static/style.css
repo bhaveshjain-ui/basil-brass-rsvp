@@ -349,3 +349,14 @@ textarea { resize: vertical; min-height: 92px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- extra: views, toolbar, segmented filter ---------- */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.toolbar input[type="text"] { flex: 1 1 220px; max-width: 360px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--indigo-50); border: 1px solid var(--indigo-100); }
+.seg button { border: 0; background: transparent; padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--slate-600); cursor: pointer; }
+.seg button.on { background: var(--indigo-600); color: #fff; box-shadow: 0 4px 12px rgba(79, 70, 229, .3); }
+.chipcol { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.howto li::marker { color: var(--indigo-600); font-weight: 700; }
+.hero .hero-actions .btn.lime { color: var(--ink); }

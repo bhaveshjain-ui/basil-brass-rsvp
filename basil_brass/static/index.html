@@ -13,19 +13,25 @@
 <body>
 <div class="shell">
   <div class="topbar">
-    <a class="brand" href="/"><span class="logo">B</span><span class="wordmark">Basil<b>&amp;</b>Brass</span></a>
+    <a class="brand" href="#dashboard"><span class="logo">B</span><span class="wordmark">Basil<b>&amp;</b>Brass</span></a>
     <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
       <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="/"><span class="logo">B</span><span class="wordmark">Basil<b>&amp;</b>Brass</span></a>
+    <a class="brand" href="#dashboard"><span class="logo">B</span><span class="wordmark">Basil<b>&amp;</b>Brass</span></a>
     <nav class="nav" aria-label="Main">
-      <a href="/" class="active"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/></svg>Upload roster</a>
-      <a href="#events-section"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Events<span class="nav-badge" id="nav-count" hidden>0</span></a>
-      <a href="#unmatched-card" id="nav-unmatched" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 8 9 6 9-6"/></svg>Unmatched replies</a>
+      <span class="nav-label">Workspace</span>
+      <a href="#dashboard" data-view="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Dashboard</a>
+      <a href="#upload" data-view="upload"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/></svg>Upload roster</a>
+      <a href="#events" data-view="events"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Events<span class="nav-badge" id="nav-count" hidden>0</span></a>
+      <a href="#samples" data-view="samples"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/></svg>Sample events<span class="nav-badge" id="nav-samples" hidden>0</span></a>
+      <span class="nav-label">Monitor</span>
+      <a href="#unmatched" data-view="unmatched"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 8 9 6 9-6"/></svg>Unmatched replies<span class="nav-badge" id="nav-unmatched" hidden>0</span></a>
+      <a href="#scheduler" data-view="scheduler"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Scheduler</a>
       <span class="nav-label">Help</span>
-      <a href="/api/template" download><svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg>Sample template</a>
+      <a href="#help" data-view="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>How it works</a>
+      <a href="/api/template" download><svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg>Download template</a>
     </nav>
     <div class="sidebar-foot">
       <div class="env-card" id="env-card"><span class="env-avatar">B</span><span class="env-text"><strong>Events desk</strong><span>Pune</span></span></div>
@@ -35,11 +41,29 @@
 
   <main class="main">
     <header class="page-head">
-      <h1 class="page-title">RSVP Management</h1>
-      <p class="page-sub">Upload a guest list, send invitations, and watch replies turn into a final headcount.</p>
+      <h1 class="page-title" id="view-title">Dashboard</h1>
+      <p class="page-sub" id="view-sub">Upload a guest list, send invitations, and watch replies turn into a final headcount.</p>
     </header>
 
-    <div class="stack">
+    <!-- Dashboard -->
+    <section class="view stack" id="view-dashboard">
+      <div class="hero">
+        <h2>Welcome back</h2>
+        <p>Everything for your events in one place. Start a new event from a roster, or open a sample to try the whole flow.</p>
+        <div class="kpi-grid" id="home-kpis"></div>
+        <div class="hero-actions">
+          <a class="btn light" href="#upload">Upload a roster</a>
+          <a class="btn lime" href="#samples">Try a sample event</a>
+        </div>
+      </div>
+      <div>
+        <div class="card-head"><div><h2 class="card-title">Recent events</h2><p class="card-sub">Your latest events and how many guests are still to reply.</p></div><a class="btn ghost sm" href="#events">View all</a></div>
+        <div id="recent-events"></div>
+      </div>
+    </section>
+
+    <!-- Upload -->
+    <section class="view stack" id="view-upload" hidden>
       <section class="hero" id="upload-card">
         <h2>Upload guest roster</h2>
         <p>Upload the Excel (.xlsx) file for one event. It must contain a <b>Guests</b> sheet and an <b>Event</b> sheet.
@@ -54,37 +78,89 @@
           </label>
           <div style="display:flex;flex-direction:column;gap:14px;justify-content:space-between">
             <div class="format-list">
-              <div><b>Guests</b> sheet: guest ID, name, email, VIP</div>
-              <div><b>Event</b> sheet: event ID, name, capacity, host email, RSVP window, reminder gap</div>
+              <div><b>Guests</b> sheet: <code>guest_id</code>, <code>name</code>, <code>email</code>, <code>vip</code></div>
+              <div><b>Event</b> sheet: <code>event_id</code>, <code>event_name</code>, <code>venue_capacity</code>, <code>host_email</code>, <code>reminder_gap_minutes</code>, <code>rsvp_window_minutes</code></div>
               <div>Validating only checks the file. An event is saved only when you click <code>Create event</code>. No emails are sent.</div>
             </div>
             <button type="submit" id="submit" class="btn light">Validate file</button>
           </div>
         </form>
       </section>
-
       <div id="result" aria-live="polite" class="stack"></div>
+    </section>
 
-      <section id="events-section">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Saved events</h2>
-            <p class="card-sub">Open an event to send invitations, simulate replies and see the final report.</p>
-          </div>
+    <!-- Events -->
+    <section class="view stack" id="view-events" hidden>
+      <div class="toolbar">
+        <input type="text" id="search" placeholder="Search events by name or ID" aria-label="Search events">
+        <div class="seg" id="filter" role="group" aria-label="Filter">
+          <button type="button" data-f="all" class="on">All</button>
+          <button type="button" data-f="mine">Mine</button>
+          <button type="button" data-f="sample">Samples</button>
         </div>
-        <div id="events"><p class="muted">Loading&hellip;</p></div>
-      </section>
+        <button type="button" class="btn sm lime" data-action="add-samples">+ Add sample events</button>
+      </div>
+      <div id="events"><p class="muted">Loading&hellip;</p></div>
+    </section>
 
-      <section class="card" id="unmatched-card" hidden>
+    <!-- Samples -->
+    <section class="view stack" id="view-samples" hidden>
+      <div class="hero">
+        <h2>Sample events</h2>
+        <p>Three ready-made events with made-up guests (all @example.com). Open one, send invitations, simulate replies, move the clock and watch seats, the waitlist and the host report fill in. No real emails are sent.</p>
+        <div class="hero-actions"><button type="button" class="btn lime" data-action="add-samples">Add sample events</button></div>
+        <p id="sample-note" class="small" style="margin-top:12px"></p>
+      </div>
+      <div id="sample-events"></div>
+    </section>
+
+    <!-- Unmatched replies -->
+    <section class="view stack" id="view-unmatched" hidden>
+      <section class="card" id="unmatched-card">
         <div class="card-head">
           <div>
             <h2 class="card-title">Unmatched replies</h2>
             <p class="card-sub">Emails that could not be tied to exactly one event and guest. They were not applied to anyone.</p>
           </div>
         </div>
-        <div id="unmatched"></div>
+        <div id="unmatched"><p class="muted">Loading&hellip;</p></div>
       </section>
-    </div>
+    </section>
+
+    <!-- Scheduler -->
+    <section class="view stack" id="view-scheduler" hidden>
+      <section class="card">
+        <div class="card-head">
+          <div><h2 class="card-title">Scheduler</h2><p class="card-sub">Reads new replies, sends reminders and clarifications, and closes RSVP windows.</p></div>
+          <button type="button" class="btn" id="run-scheduler">Run scheduler now</button>
+        </div>
+        <div id="scheduler-info"><p class="muted">Loading&hellip;</p></div>
+        <div id="scheduler-note"></div>
+      </section>
+    </section>
+
+    <!-- Help -->
+    <section class="view stack" id="view-help" hidden>
+      <section class="card">
+        <div class="card-head"><div><h2 class="card-title">How it works</h2><p class="card-sub">From roster to final headcount in five steps.</p></div></div>
+        <ol class="howto">
+          <li><b>Upload a roster.</b> An Excel file with a Guests sheet and an Event sheet.</li>
+          <li><b>Send invitations.</b> One email per guest; nobody is emailed twice.</li>
+          <li><b>Collect replies.</b> Free-text replies are read automatically (yes, no, plus-ones, dietary needs). Unclear replies get one clarification; silent guests get at most two reminders.</li>
+          <li><b>The window closes.</b> Seats are decided then, not before: VIPs first, then others by the time of their first YES. A party that does not fit is waitlisted whole.</li>
+          <li><b>The host is told.</b> One "Final headcount" email, plus an ESCALATION email for each VIP who never replied. The caterer is never contacted.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2 class="card-title">Good to know</h2></div></div>
+        <dl class="dl">
+          <dt>Email mode</dt><dd>Simulated by default: emails are recorded in each event's email log, never delivered.</dd>
+          <dt>Declined</dt><dd>NO, STOP, or still unclear after the clarification.</dd>
+          <dt>No reply</dt><dd>The guest never answered.</dd>
+          <dt>Template</dt><dd><a href="/api/template" download>Download the roster template</a></dd>
+        </dl>
+      </section>
+    </section>
   </main>
 </div>
 <script src="/static/common.js"></script>

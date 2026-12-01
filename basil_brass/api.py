@@ -137,6 +137,14 @@ def list_events():
         return {"events": repository.list_events(conn)}
 
 
+@app.post("/api/samples")
+def add_sample_events():
+    """Create the three sample events (idempotent). Nothing is emailed."""
+    from . import samples
+    with closing(connect()) as conn:
+        return samples.add_samples(conn)
+
+
 @app.get("/api/event")
 def event_dashboard(id: str = Query(..., min_length=1)):
     """Dashboard data and guest list for one event (query parameter, so any Event ID is safe)."""

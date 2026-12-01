@@ -181,3 +181,12 @@ def test_open_access_is_an_explicit_opt_out_of_the_password(monkeypatch):
     assert client.get("/healthz").json()["open_access"] is True
     monkeypatch.setenv("BASIL_BRASS_OPEN_ACCESS", "off")
     assert client.get("/").status_code == 401
+
+
+def test_sample_events_are_added_once_and_listed():
+    first = client.post("/api/samples").json()
+    again = client.post("/api/samples").json()
+    assert len(first["created"]) + len(first["already_there"]) == 3
+    assert again["created"] == [] and len(again["already_there"]) == 3
+    ids = {e["event_id"] for e in client.get("/api/events").json()["events"]}
+    assert {"SAMPLE-01", "SAMPLE-02", "SAMPLE-03"} <= ids
