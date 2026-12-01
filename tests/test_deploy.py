@@ -171,3 +171,13 @@ def test_the_background_thread_never_starts_on_vercel(monkeypatch):
     assert scheduler.scheduler_enabled() is False
     with TestClient(app):                                  # starting the app starts no thread
         pass
+
+
+def test_open_access_is_an_explicit_opt_out_of_the_password(monkeypatch):
+    monkeypatch.setenv("BASIL_BRASS_ACCESS_PASSWORD", "correct-horse-battery")
+    assert client.get("/").status_code == 401
+    monkeypatch.setenv("BASIL_BRASS_OPEN_ACCESS", "on")
+    assert client.get("/").status_code == 200
+    assert client.get("/healthz").json()["open_access"] is True
+    monkeypatch.setenv("BASIL_BRASS_OPEN_ACCESS", "off")
+    assert client.get("/").status_code == 401

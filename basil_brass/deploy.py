@@ -37,6 +37,11 @@ def access_password() -> str:
     return os.environ.get("BASIL_BRASS_ACCESS_PASSWORD") or ""
 
 
+def open_access() -> bool:
+    """Deliberate opt-out of the password (BASIL_BRASS_OPEN_ACCESS=on). Anyone with the link can then use the site."""
+    return (os.environ.get("BASIL_BRASS_OPEN_ACCESS") or "").strip().lower() in ("on", "1", "true", "yes")
+
+
 def cron_secret() -> str:
     return os.environ.get("CRON_SECRET") or ""
 
@@ -59,8 +64,10 @@ def _basic_password_ok(header: str, password: str) -> bool:
 async def access_control(request: Request, call_next):
     if request.url.path in PUBLIC_PATHS:
         return await call_next(request)
-    password = access_password()
-    if password:
+    password = "" if open_access() else access_password()
+    if open_access():
+        pass
+    elif password:
         if not _basic_password_ok(request.headers.get("authorization", ""), password):
             return Response("Authentication required", status_code=401,
                             headers={"WWW-Authenticate": 'Basic realm="Basil & Brass", charset="UTF-8"'})
@@ -102,7 +109,8 @@ def health(static_dir: Path) -> tuple[dict, int]:
         "database_backend": backend(),
         "database_configured": configured,
         "static_files_present": (static_dir / "index.html").is_file(),
-        "access_protection": bool(access_password()),
+        "access_protection": bool(access_password()) and not open_access(),
+        "open_access": open_access(),
         "cron_secret_set": bool(cron_secret()),
         "email_mode": mode,
         "background_scheduler_thread": scheduler.scheduler_enabled(),
