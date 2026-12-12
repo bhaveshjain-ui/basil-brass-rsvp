@@ -99,7 +99,7 @@
 
   let allEvents = [];
   let filter = "all";
-  const isSample = function (e) { return e.event_id.indexOf("SAMPLE-") === 0; };
+  const isSample = function (e) { return e.event_id.indexOf("EVENT-") === 0; };
 
   function eventCardEl(e) {
     const a = el("a", "event-card");
@@ -111,7 +111,6 @@
     top.appendChild(t);
     const chips = el("div", "chipcol");
     chips.appendChild(chip(e.pending_count + " pending", e.pending_count ? "warn" : "ok"));
-    if (isSample(e)) chips.appendChild(chip("Sample", "ink"));
     top.appendChild(chips);
     a.appendChild(top);
     const mini = el("div", "mini");
@@ -143,12 +142,10 @@
   function renderEvents() {
     const q = document.getElementById("search").value.trim().toLowerCase();
     const list = allEvents.filter(function (e) {
-      if (filter === "mine" && isSample(e)) return false;
-      if (filter === "sample" && !isSample(e)) return false;
       return !q || (e.event_name + " " + e.event_id).toLowerCase().indexOf(q) !== -1;
     });
     fillGrid(eventsBox, list, allEvents.length ? "No events match" : "No events yet",
-      allEvents.length ? "Try a different search or filter." : "Upload a roster, or add the sample events to try the app.");
+      allEvents.length ? "Try a different search or filter." : "Upload a roster, or add the ready-made events to try the app.");
   }
 
   function renderHome() {
@@ -163,13 +160,7 @@
       k.appendChild(d);
     });
     fillGrid(document.getElementById("recent-events"), allEvents.slice(0, 3), "No events yet",
-      "Upload a roster, or open Sample events to try the app.");
-    fillGrid(document.getElementById("sample-events"), allEvents.filter(isSample), "No sample events yet",
-      "Press Add sample events above.");
-    const sc = allEvents.filter(isSample).length;
-    const sb = document.getElementById("nav-samples");
-    sb.hidden = !sc;
-    sb.textContent = String(sc);
+      "Upload a roster, or add the ready-made events from the Events page.");
     const badge = document.getElementById("nav-count");
     badge.hidden = !allEvents.length;
     badge.textContent = String(allEvents.length);
@@ -199,14 +190,14 @@
   document.querySelectorAll('[data-action="add-samples"]').forEach(function (b) {
     b.addEventListener("click", async function () {
       b.disabled = true;
-      const note = document.getElementById("sample-note");
+      const note = { set textContent(t) { b.textContent = b.dataset.l || b.textContent; b.title = t; if (t) b.textContent = t; setTimeout(function () { b.textContent = "+ Add ready-made events"; }, 2500); } };
       try {
         const res = await fetch("/api/samples", { method: "POST" });
         const d = await res.json();
-        note.textContent = d.created.length ? "Added " + d.created.length + " sample event(s)." : "The sample events are already there.";
+        note.textContent = d.created.length ? "Added " + d.created.length + " event(s)" : "Already there";
         await loadEvents();
       } catch (err) {
-        note.textContent = "Could not add the sample events.";
+        note.textContent = "Could not add";
       }
       b.disabled = false;
     });
@@ -252,7 +243,6 @@
     dashboard: ["Dashboard", "Upload a guest list, send invitations, and watch replies turn into a final headcount."],
     upload: ["Upload roster", "Check an Excel roster, then create the event."],
     events: ["Events", "All your events. Open one to send invitations and follow replies."],
-    samples: ["Sample events", "Made-up events to try the whole flow safely."],
     unmatched: ["Unmatched replies", "Emails that could not be matched to an event and guest."],
     scheduler: ["Scheduler", "Follow-ups and window closing."],
     help: ["How it works", "From roster to final headcount."],

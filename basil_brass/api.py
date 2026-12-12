@@ -2,6 +2,7 @@
 
 No emails, no AI, no reminders yet.
 """
+import re
 import time
 import io
 from contextlib import asynccontextmanager, closing
@@ -148,19 +149,19 @@ def add_sample_events():
 
 @app.post("/api/samples/reset")
 def reset_sample_event(id: str = Query(...)):
-    """Restore one sample event (SAMPLE-01/02/03) to its fresh state. Other events cannot be reset."""
+    """Restore one ready-made event (EVENT-01/02/03) to its fresh state. Other events cannot be reset."""
     from . import samples
     with closing(connect()) as conn:
         if not samples.reset_sample(conn, id):
-            return JSONResponse({"error": "Only the sample events can be reset."}, status_code=400)
+            return JSONResponse({"error": "Only the three ready-made events (EVENT-01 to EVENT-03) can be reset."}, status_code=400)
     return {"reset": id}
 
 
 @app.post("/api/event/delete")
 def delete_event(id: str = Query(..., min_length=1)):
-    """Delete one event with its guests, emails and replies (the three SAMPLE- events can only be reset)."""
-    if id.strip().upper().startswith("SAMPLE-"):
-        return JSONResponse({"error": "Sample events cannot be deleted; use reset instead."}, status_code=400)
+    """Delete one event with its guests, emails and replies (the three ready-made events can only be reset)."""
+    if re.fullmatch(r"EVENT-0[1-3]", id.strip().upper()):
+        return JSONResponse({"error": "The three ready-made events cannot be deleted; use reset instead."}, status_code=400)
     with closing(connect()) as conn:
         with conn:
             cur = conn.execute("DELETE FROM events WHERE lower(event_id) = lower(?)", (id.strip(),))

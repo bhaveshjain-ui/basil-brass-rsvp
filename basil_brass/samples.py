@@ -1,12 +1,12 @@
-"""Sample events, so the dashboard has something to show and every feature can be tried without uploading a file.
+"""Ready-made events, so the dashboard has something to show and every feature can be tried without uploading a file.
 
-They are ordinary events (same tables, same rules); only the Event ID prefix SAMPLE- marks them. All guest
+They are ordinary events (same tables, same rules); only the Event ID prefix EVENT- marks them. All guest
 addresses are @example.com, and email is simulated unless real email was switched on deliberately.
 """
 from .repository import EventExistsError, create_event
 from .roster import Event, Guest
 
-PREFIX = "SAMPLE-"
+PREFIX = "EVENT-"
 
 
 def _guests(rows):
@@ -15,7 +15,7 @@ def _guests(rows):
 
 SAMPLES = [
     (
-        Event("SAMPLE-01", "Annual Client Dinner", 60, "host@example.com", 15, 45),
+        Event("EVENT-01", "Annual Client Dinner", 60, "host@example.com", 15, 45),
         _guests([
             ("G001", "Neha Joshi", "neha.joshi@example.com", "Yes"),
             ("G002", "Vikram Shah", "vikram@example.com", "No"),
@@ -27,7 +27,7 @@ SAMPLES = [
     ),
     (
         # tight capacity on purpose: shows VIP priority and waitlisting once replies come in
-        Event("SAMPLE-02", "Product Launch Gala", 6, "events@example.com", 30, 120),
+        Event("EVENT-02", "Product Launch Gala", 6, "events@example.com", 30, 120),
         _guests([
             ("L001", "Anika Rao", "anika@example.com", "Yes"),
             ("L002", "Karan Mehta", "karan@example.com", "Yes"),
@@ -40,7 +40,7 @@ SAMPLES = [
         ]),
     ),
     (
-        Event("SAMPLE-03", "Wedding Reception", 120, "family@example.com", 60, 240),
+        Event("EVENT-03", "Wedding Reception", 120, "family@example.com", 60, 240),
         _guests([
             ("W001", "Ritu Agarwal", "ritu@example.com", "Yes"),
             ("W002", "Manish Kapoor", "manish@example.com", "Yes"),
@@ -58,7 +58,7 @@ SAMPLES = [
 
 
 def add_samples(conn) -> dict:
-    """Create the sample events that do not exist yet. Safe to call repeatedly."""
+    """Create the ready-made events that do not exist yet. Safe to call repeatedly."""
     created, existing = [], []
     for event, guests in SAMPLES:
         try:
@@ -71,7 +71,7 @@ def add_samples(conn) -> dict:
 
 def reset_sample(conn, event_id: str) -> bool:
     """Put one sample event back to its fresh state: delete it (its guests, emails and replies go with it), delete the
-    inbox messages that were addressed to it, and create it again. Only SAMPLE- events can be reset."""
+    inbox messages that were addressed to it, and create it again. Only EVENT-0n events can be reset."""
     wanted = event_id.strip().upper()
     match = next(((e, g) for e, g in SAMPLES if e.event_id.upper() == wanted), None)
     if not match:
