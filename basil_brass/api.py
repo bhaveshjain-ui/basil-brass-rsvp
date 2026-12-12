@@ -325,6 +325,15 @@ def list_inbox(status: str | None = None):
         return {"messages": repository.list_inbox(conn, status)}
 
 
+@app.post("/api/inbox/clear-unmatched")
+def clear_unmatched():
+    """Dismiss every reply that could not be matched to an event and guest (they were never applied to anyone)."""
+    with closing(connect()) as conn:
+        with conn:
+            cur = conn.execute("DELETE FROM inbox_messages WHERE status = 'UNMATCHED'")
+    return {"cleared": max(cur.rowcount, 0)}
+
+
 def _clock_info(conn) -> dict:
     return {"now": clock.now_iso(), "offset_minutes": clock.offset_minutes(),
             "simulated": clock.offset_minutes() != 0,
