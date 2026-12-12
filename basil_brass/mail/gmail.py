@@ -113,7 +113,7 @@ class GmailReceiver(Receiver):
         """Unread inbox mail that looks like a reply to us: a subject carrying an [EVENT-ID], or a reply to one of
         our messages. Everything else in the mailbox is left completely alone (not read, not marked)."""
         import re
-        q = urllib.parse.quote("in:inbox is:unread -from:me newer_than:30d (subject:re OR subject:aw OR subject:fwd OR subject:fw)")
+        q = urllib.parse.quote("in:inbox is:unread -from:me newer_than:30d (subject:RSVP OR subject:Waitlist OR subject:Re)")
         out, page = [], ""
         for _ in range(4):                                   # at most 4 pages of 100 per run
             listing = _call(self.settings, "GET", f"/messages?q={q}&maxResults=100{page}")
@@ -126,7 +126,7 @@ class GmailReceiver(Receiver):
                 h = {x["name"].lower(): x["value"] for x in head.get("payload", {}).get("headers", [])}
                 subj = h.get("subject", "")
                 ours = "basilbrass" in h.get("in-reply-to", "").lower()
-                reply_with_id = re.match(r"\s*(re|aw|fwd?)\s*:", subj, re.I) and re.search(r"\[[^\]]+\]", subj)
+                reply_with_id = re.search(r"\[[^\]]+\]", subj)   # our subjects always carry [EVENT-ID]; clients may drop the "Re:"
                 if not (ours or reply_with_id):
                     return None
                 msg = _call(self.settings, "GET", f"/messages/{ref['id']}?format=raw")

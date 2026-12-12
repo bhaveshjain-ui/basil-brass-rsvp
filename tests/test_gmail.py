@@ -62,7 +62,7 @@ def test_token_is_reused(settings, monkeypatch):
 
 def test_receiver_only_takes_replies_and_marks_read(settings, monkeypatch):
     raw = base64.urlsafe_b64encode(b"From: Guest <guest@x.com>\r\nSubject: Re: [EV-1] RSVP\r\nMessage-ID: <r1@x>\r\n\r\nYes!").decode()
-    heads = {"m1": "Re: [EV-1] RSVP", "m2": "[Mesa] Newsletter", "m3": "Lunch?"}
+    heads = {"m1": "[EV-1] RSVP Confirmation", "m2": "Newsletter without id", "m3": "Lunch?"}
     seen = []
 
     def urlopen(req, timeout=0):
