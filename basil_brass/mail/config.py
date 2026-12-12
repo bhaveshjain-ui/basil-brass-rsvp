@@ -1,11 +1,13 @@
 """Email settings, all read from environment variables (nothing is hard-coded).
 
-BASIL_BRASS_EMAIL_MODE     simulated (default) | smtp | resend
+BASIL_BRASS_EMAIL_MODE     simulated (default) | smtp | resend | gmail
 BASIL_BRASS_FROM_ADDRESS   sender address (smtp mode: defaults to the SMTP user)
 BASIL_BRASS_SIM_FAIL       simulated mode only: comma-separated addresses that should fail (for testing)
 
 Resend (sending): BASIL_BRASS_RESEND_API_KEY, BASIL_BRASS_FROM_ADDRESS (default: Basil & Brass <onboarding@resend.dev>),
                   BASIL_BRASS_RESEND_ALLOWED_TO (optional comma-separated list; anyone else is refused before sending)
+Gmail (send + receive, Google OAuth): BASIL_BRASS_GMAIL_CLIENT_ID, _CLIENT_SECRET, _REFRESH_TOKEN, optional
+                  BASIL_BRASS_GMAIL_ADDRESS (the account) and BASIL_BRASS_GMAIL_FROM_NAME
 SMTP (sending):   BASIL_BRASS_SMTP_HOST, _PORT (587), _USER, _PASSWORD, _SECURITY (starttls | ssl | none)
 IMAP (receiving): BASIL_BRASS_IMAP_HOST, _PORT (993), _USER, _PASSWORD, _FOLDER (INBOX)
 """
@@ -26,8 +28,8 @@ def _env(name: str, default: str | None = None) -> str | None:
 
 def email_mode() -> str:
     mode = (_env("EMAIL_MODE", "simulated") or "simulated").lower()
-    if mode not in {"simulated", "smtp", "resend"}:
-        raise ConfigError(f'BASIL_BRASS_EMAIL_MODE must be "simulated", "smtp" or "resend", not "{mode}".')
+    if mode not in {"simulated", "smtp", "resend", "gmail"}:
+        raise ConfigError(f'BASIL_BRASS_EMAIL_MODE must be "simulated", "smtp", "resend" or "gmail", not "{mode}".')
     return mode
 
 
@@ -84,6 +86,24 @@ class ResendSettings:
 
 
 @dataclass
+class GmailSettings:
+    client_id: str
+    client_secret: str
+    refresh_token: str
+    sender: str | None
+    from_name: str | None
+
+    @classmethod
+    def from_env(cls) -> "GmailSettings":
+        cid, secret, token = _env("GMAIL_CLIENT_ID"), _env("GMAIL_CLIENT_SECRET"), _env("GMAIL_REFRESH_TOKEN")
+        missing = [n for n, v in [("BASIL_BRASS_GMAIL_CLIENT_ID", cid), ("BASIL_BRASS_GMAIL_CLIENT_SECRET", secret),
+                                  ("BASIL_BRASS_GMAIL_REFRESH_TOKEN", token)] if not v]
+        if missing:
+            raise ConfigError("Gmail mode is selected but these settings are missing: " + ", ".join(missing) + ".")
+        return cls(cid, secret, token, _env("GMAIL_ADDRESS"), _env("GMAIL_FROM_NAME", "Basil & Brass Events"))
+
+
+@dataclass
 class ImapSettings:
     host: str
     port: int
@@ -111,4 +131,7 @@ def from_address() -> str:
         return SmtpSettings.from_env().from_address
     if email_mode() == "resend":
         return ResendSettings.from_env().from_address
+    if email_mode() == "gmail":
+        g = GmailSettings.from_env()
+        return f"{g.from_name} <{g.sender}>" if g.sender else (g.from_name or "")
     return _env("FROM_ADDRESS", DEFAULT_FROM)
