@@ -156,6 +156,20 @@ def reset_sample_event(id: str = Query(...)):
     return {"reset": id}
 
 
+@app.post("/api/event/delete")
+def delete_event(id: str = Query(..., min_length=1)):
+    """Delete one event with its guests, emails and replies (the three SAMPLE- events can only be reset)."""
+    if id.strip().upper().startswith("SAMPLE-"):
+        return JSONResponse({"error": "Sample events cannot be deleted; use reset instead."}, status_code=400)
+    with closing(connect()) as conn:
+        with conn:
+            cur = conn.execute("DELETE FROM events WHERE lower(event_id) = lower(?)", (id.strip(),))
+            conn.execute("DELETE FROM inbox_messages WHERE subject LIKE ?", (f"%[{id.strip()}]%",))
+    if cur.rowcount == 0:
+        return JSONResponse({"error": f'No event with ID "{id}" was found.'}, status_code=404)
+    return {"deleted": id}
+
+
 @app.get("/api/event")
 def event_dashboard(id: str = Query(..., min_length=1)):
     """Dashboard data and guest list for one event (query parameter, so any Event ID is safe)."""
