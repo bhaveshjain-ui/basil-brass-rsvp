@@ -2,6 +2,7 @@
 
 No emails, no AI, no reminders yet.
 """
+import time
 import io
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
@@ -200,12 +201,21 @@ def send_event_invitations(id: str = Query(..., min_length=1)):
     except ConfigError as exc:
         return JSONResponse({"error": f"Email is not configured: {exc}"}, status_code=503)
     budget.start()
-    with closing(connect()) as conn:
+    run = dashboard = None
+    for attempt in range(3):
         try:
-            run = send_invitations(conn, id, transport)
+            with closing(connect()) as conn:
+                run = send_invitations(conn, id, transport)
+                dashboard = repository.get_event_dashboard(conn, id)
+            break
         except EventNotFoundError:
             return JSONResponse({"error": f'No event with ID "{id}" was found.'}, status_code=404)
-        dashboard = repository.get_event_dashboard(conn, id)
+        except Exception as exc:   # e.g. a database lock clash while several people press Send together
+            if attempt == 2:
+                return JSONResponse({"error": "The system is busy sending to this event right now; "
+                                              "please press Send again in a few seconds.",
+                                     "detail": exc.__class__.__name__}, status_code=503)
+            time.sleep(0.4 * (attempt + 1))
     return {
         "mode": transport.name,
         "attempted": run.attempted,
