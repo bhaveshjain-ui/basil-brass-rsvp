@@ -322,9 +322,14 @@ def _init_postgres(conn) -> None:
             conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{pg_schema()}"')
         for statement in _statements(TABLES):
             conn.execute(_to_postgres(statement))
+        # ALTER TABLE takes an exclusive table lock even when the column already exists, which stalls (and can
+        # deadlock with) requests that are running on other instances. Only alter when a column is really missing.
+        present = {(r[0], r[1]) for r in conn.execute(
+            "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()")}
         for table, columns in COLUMN_UPGRADES.items():
             for name, ddl in columns.items():
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {ddl}")
+                if (table, name) not in present:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {ddl}")
         for statement in _statements(INDEXES) + PG_EXTRA_INDEXES:
             conn.execute(statement)
         conn.commit()
