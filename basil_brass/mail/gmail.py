@@ -113,11 +113,14 @@ class GmailReceiver(Receiver):
         """Unread inbox mail that looks like a reply to us: a subject carrying an [EVENT-ID], or a reply to one of
         our messages. Everything else in the mailbox is left completely alone (not read, not marked)."""
         import re
-        q = urllib.parse.quote("in:inbox is:unread -from:me newer_than:60d")
+        q = urllib.parse.quote("in:inbox is:unread -from:me newer_than:30d (subject:re OR subject:aw OR subject:fwd OR subject:fw)")
         out, page = [], ""
         for _ in range(4):                                   # at most 4 pages of 100 per run
             listing = _call(self.settings, "GET", f"/messages?q={q}&maxResults=100{page}")
-            for ref in listing.get("messages", []):
+            refs = listing.get("messages", [])
+            from concurrent.futures import ThreadPoolExecutor
+
+            def check(ref):
                 head = _call(self.settings, "GET", f"/messages/{ref['id']}?format=metadata"
                                                    "&metadataHeaders=Subject&metadataHeaders=In-Reply-To")
                 h = {x["name"].lower(): x["value"] for x in head.get("payload", {}).get("headers", [])}
@@ -125,10 +128,13 @@ class GmailReceiver(Receiver):
                 ours = "basilbrass" in h.get("in-reply-to", "").lower()
                 reply_with_id = re.match(r"\s*(re|aw|fwd?)\s*:", subj, re.I) and re.search(r"\[[^\]]+\]", subj)
                 if not (ours or reply_with_id):
-                    continue
+                    return None
                 msg = _call(self.settings, "GET", f"/messages/{ref['id']}?format=raw")
                 raw = base64.urlsafe_b64decode(msg["raw"] + "=" * (-len(msg["raw"]) % 4))
-                out.append(parse_raw_email(raw, handle=ref["id"]))
+                return parse_raw_email(raw, handle=ref["id"])
+
+            with ThreadPoolExecutor(8) as pool:
+                out.extend(m for m in pool.map(check, refs) if m is not None)
             if not listing.get("nextPageToken") or len(out) >= 100:
                 break
             page = "&pageToken=" + listing["nextPageToken"]
