@@ -36,7 +36,10 @@ def send_invitations(conn: sqlite3.Connection, event_id: str, transport: Transpo
     if event is None:
         raise EventNotFoundError(event_id)
     run = InvitationRun()
-    repository.release_stale_claims(conn, clock.now())
+    try:
+        repository.release_stale_claims(conn, clock.now())
+    except Exception:
+        pass   # housekeeping only; never let it stop the send
     sender = from_address()
     total = conn.execute("SELECT COUNT(*) FROM guests WHERE event_pk = ?", (event["id"],)).fetchone()[0]
     targets = repository.guests_to_invite(conn, event["id"])

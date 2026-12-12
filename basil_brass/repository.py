@@ -451,10 +451,15 @@ def release_stale_claims(conn: sqlite3.Connection, now) -> int:
     Returns how many reservations were released."""
     cutoff = (now - timedelta(seconds=STALE_SECONDS)).isoformat(timespec="seconds")
     released = 0
-    with conn:
-        cur = conn.execute(
-            "UPDATE guests SET invite_status = 'FAILED' WHERE invite_status = 'SENDING'"
-            " AND (invite_claimed_at IS NULL OR invite_claimed_at < ?)", (cutoff,))
+    # look first (no locks); lock only the specific stale rows, one at a time, so concurrent requests can't deadlock
+    stale = conn.execute(
+        "SELECT id FROM guests WHERE invite_status = 'SENDING'"
+        " AND (invite_claimed_at IS NULL OR invite_claimed_at < ?) ORDER BY id", (cutoff,)).fetchall()
+    for row in stale:
+        with conn:
+            cur = conn.execute(
+                "UPDATE guests SET invite_status = 'FAILED' WHERE id = ? AND invite_status = 'SENDING'"
+                " AND (invite_claimed_at IS NULL OR invite_claimed_at < ?)", (row["id"], cutoff))
         released += max(cur.rowcount, 0)
     rows = conn.execute(
         "SELECT id, event_pk, guest_pk, kind FROM email_logs WHERE direction = 'OUT' AND status = 'SENDING'"
