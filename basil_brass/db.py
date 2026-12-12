@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS guests (
     status         TEXT    NOT NULL DEFAULT 'PENDING',
     invite_status  TEXT    NOT NULL DEFAULT 'NOT_SENT',
     invited_at     TEXT,
+    invite_claimed_at TEXT,                 -- when the invitation was reserved (to recover an interrupted send)
     plus_ones      INTEGER NOT NULL DEFAULT 0,
     dietary        TEXT    NOT NULL DEFAULT '[]',   -- JSON list, accumulated over the guest's replies
     responded_at   TEXT,
@@ -152,6 +153,7 @@ COLUMN_UPGRADES = {
     "guests": {
         "invite_status": "TEXT NOT NULL DEFAULT 'NOT_SENT'",
         "invited_at": "TEXT",
+        "invite_claimed_at": "TEXT",
         "plus_ones": "INTEGER NOT NULL DEFAULT 0",
         "dietary": "TEXT NOT NULL DEFAULT '[]'",
         "responded_at": "TEXT",

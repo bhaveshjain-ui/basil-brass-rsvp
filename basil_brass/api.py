@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import clock, deploy, repository, scheduler
+from . import budget, clock, deploy, repository, scheduler
 from . import closing as event_closing
 from .ai import ai_mode, get_interpreter
 from .db import connect
@@ -199,6 +199,7 @@ def send_event_invitations(id: str = Query(..., min_length=1)):
         transport = get_transport()
     except ConfigError as exc:
         return JSONResponse({"error": f"Email is not configured: {exc}"}, status_code=503)
+    budget.start()
     with closing(connect()) as conn:
         try:
             run = send_invitations(conn, id, transport)
@@ -212,6 +213,7 @@ def send_event_invitations(id: str = Query(..., min_length=1)):
         "failed": run.failed,
         "already_sent": run.already_sent,
         "skipped_busy": run.skipped_busy,
+        "remaining": run.remaining,
         "event": dashboard,
     }
 

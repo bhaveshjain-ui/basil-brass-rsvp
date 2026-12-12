@@ -85,3 +85,31 @@ def test_replies_use_the_simulated_inbox_without_imap(resend_env):
         assert isinstance(get_receiver(conn), SimulatedInbox)
     finally:
         conn.close()
+
+
+def test_rate_limit_429_waits_and_retries(resend_env, monkeypatch):
+    calls = []
+    sleeps = []
+
+    def flaky(req, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {"Retry-After": "2"}, __import__("io").BytesIO(b"{}"))
+        return FakeResponse(200)
+
+    monkeypatch.setenv("BASIL_BRASS_RESEND_MIN_INTERVAL", "0")
+    monkeypatch.setattr(resend_mod.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(resend_mod.time, "sleep", lambda s: sleeps.append(s))
+    get_transport().send(MSG)
+    assert len(calls) == 2 and sleeps == [2.0]
+
+
+def test_gives_up_after_two_retries(resend_env, monkeypatch):
+    def always(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, __import__("io").BytesIO(b'{"message":"slow down"}'))
+
+    monkeypatch.setenv("BASIL_BRASS_RESEND_MIN_INTERVAL", "0")
+    monkeypatch.setattr(resend_mod.urllib.request, "urlopen", always)
+    monkeypatch.setattr(resend_mod.time, "sleep", lambda s: None)
+    with pytest.raises(TransportError, match="slow down"):
+        get_transport().send(MSG)

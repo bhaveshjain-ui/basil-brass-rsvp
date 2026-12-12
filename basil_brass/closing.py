@@ -15,7 +15,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from . import clock, policy, repository, schedule_rules
+from . import budget, clock, policy, repository, schedule_rules
 from .allocation import ATTENDING, WAITLISTED, Party, allocate
 from .mail import Transport
 from .mail.config import from_address
@@ -84,6 +84,8 @@ def finalize_event(conn: sqlite3.Connection, event, now: datetime) -> bool:
 def send_waitlist_notices(conn: sqlite3.Connection, transport: Transport, event, now: datetime, run: ClosingRun) -> None:
     sender = from_address()
     for guest in repository.waitlisted_without_notice(conn, event["id"]):
+        if budget.exhausted():
+            break
         try:
             message = build_waitlist_notice(
                 event_id=event["event_id"], event_name=event["name"], guest_name=guest["name"],
@@ -158,6 +160,8 @@ def finalize_due_events(conn: sqlite3.Connection, transport: Transport, now: dat
         except Exception as exc:
             run.errors.append(f"{event['event_id']}: {exc.__class__.__name__}: {exc}")
     for event in repository.events_allocated(conn):
+        if budget.exhausted():
+            break
         send_host_emails(conn, transport, event, now, run)     # the host first
         send_waitlist_notices(conn, transport, event, now, run)
     return run

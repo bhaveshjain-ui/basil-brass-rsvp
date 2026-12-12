@@ -189,9 +189,9 @@ def claim_guest_for_invite(conn: sqlite3.Connection, guest_pk: int) -> bool:
     """Atomically move a guest to SENDING. False if another request already claimed or sent it."""
     with conn:
         cur = conn.execute(
-            "UPDATE guests SET invite_status = 'SENDING'"
+            "UPDATE guests SET invite_status = 'SENDING', invite_claimed_at = ?"
             " WHERE id = ? AND invite_status IN ('NOT_SENT', 'FAILED')",
-            (guest_pk,),
+            (_now(), guest_pk),
         )
     return cur.rowcount == 1
 
@@ -440,6 +440,36 @@ def claim_followup(conn: sqlite3.Connection, *, event_pk: int, guest_pk: int, ki
             conn.execute("UPDATE guests SET clarification_status = 'SENT', clarification_sent_at = ? WHERE id = ?",
                          (stamp, guest_pk))
         return cur.fetchone()[0]
+
+
+STALE_SECONDS = 180
+
+
+def release_stale_claims(conn: sqlite3.Connection, now) -> int:
+    """Recover from a run that was killed half-way (serverless timeout, crash): anything still reserved
+    (SENDING) after STALE_SECONDS is marked FAILED so the next run retries it instead of leaving it stuck forever.
+    Returns how many reservations were released."""
+    cutoff = (now - timedelta(seconds=STALE_SECONDS)).isoformat(timespec="seconds")
+    released = 0
+    with conn:
+        cur = conn.execute(
+            "UPDATE guests SET invite_status = 'FAILED' WHERE invite_status = 'SENDING'"
+            " AND (invite_claimed_at IS NULL OR invite_claimed_at < ?)", (cutoff,))
+        released += max(cur.rowcount, 0)
+    rows = conn.execute(
+        "SELECT id, event_pk, guest_pk, kind FROM email_logs WHERE direction = 'OUT' AND status = 'SENDING'"
+        " AND created_at < ?", (cutoff,)).fetchall()
+    note = "Interrupted before it finished; it will be retried."
+    for r in rows:
+        if r["kind"] in (policy.KIND_ESCALATION, policy.KIND_FINAL_HEADCOUNT):
+            finish_host_email(conn, log_id=r["id"], event_pk=r["event_pk"], guest_pk=r["guest_pk"], kind=r["kind"],
+                              error=note, now=now)
+        elif r["guest_pk"] is not None:
+            finish_followup(conn, log_id=r["id"], guest_pk=r["guest_pk"], kind=r["kind"], error=note, now=now)
+        else:
+            continue
+        released += 1
+    return released
 
 
 def finish_followup(conn: sqlite3.Connection, *, log_id: int, guest_pk: int, kind: str, error: str | None, now) -> None:

@@ -9,7 +9,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from . import policy, repository, schedule_rules
+from . import budget, policy, repository, schedule_rules
 from .mail import Transport
 from .mail.config import from_address
 from .mail.templates import build_clarification, build_reminder
@@ -53,6 +53,8 @@ def run_followups(conn: sqlite3.Connection, transport: Transport, now: datetime)
             run.skipped_closed_events += 1
             continue
         for guest in repository.followup_candidates(conn, event["id"]):
+            if budget.exhausted():
+                break
             try:
                 kind = schedule_rules.next_followup(guest, event, now)
                 if kind is None:

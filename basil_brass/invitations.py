@@ -11,7 +11,7 @@ Rules:
 import sqlite3
 from dataclasses import dataclass
 
-from . import repository
+from . import budget, clock, repository
 from .mail import Transport
 from .mail.config import from_address
 from .mail.templates import build_invitation
@@ -28,6 +28,7 @@ class InvitationRun:
     failed: int = 0
     already_sent: int = 0    # guests skipped because they already have an invitation
     skipped_busy: int = 0    # guests being handled by another request right now
+    remaining: int = 0       # guests still to do because the time budget ran out (press send again)
 
 
 def send_invitations(conn: sqlite3.Connection, event_id: str, transport: Transport) -> InvitationRun:
@@ -35,6 +36,7 @@ def send_invitations(conn: sqlite3.Connection, event_id: str, transport: Transpo
     if event is None:
         raise EventNotFoundError(event_id)
     run = InvitationRun()
+    repository.release_stale_claims(conn, clock.now())
     sender = from_address()
     total = conn.execute("SELECT COUNT(*) FROM guests WHERE event_pk = ?", (event["id"],)).fetchone()[0]
     targets = repository.guests_to_invite(conn, event["id"])
@@ -43,7 +45,10 @@ def send_invitations(conn: sqlite3.Connection, event_id: str, transport: Transpo
         return run
     repository.mark_invitations_started(conn, event["id"])
 
-    for guest in targets:
+    for i, guest in enumerate(targets):
+        if budget.exhausted():
+            run.remaining = len(targets) - i
+            break
         if not repository.claim_guest_for_invite(conn, guest["id"]):
             run.skipped_busy += 1
             continue

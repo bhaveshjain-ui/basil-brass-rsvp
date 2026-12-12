@@ -494,16 +494,24 @@
     b.disabled = true;
     b.textContent = "Sending…";
     try {
-      const res = await fetch("/api/event/invitations?id=" + encodeURIComponent(id), { method: "POST" });
-      const data = await res.json();
+      let sent = 0, failed = 0, attempted = 0, data = null, res = null, rounds = 0;
+      // a big list is sent in several requests (each one has a time limit); keep going until nobody is left
+      do {
+        res = await fetch("/api/event/invitations?id=" + encodeURIComponent(id), { method: "POST" });
+        data = await res.json();
+        if (!res.ok) break;
+        sent += data.sent; failed += data.failed; attempted += data.attempted;
+        rounds += 1;
+        if (data.remaining > 0) b.textContent = "Sending… " + sent + " sent, " + data.remaining + " to go";
+      } while (data.remaining > 0 && data.attempted > 0 && rounds < 200);
       if (!res.ok) {
         notice_ = { cls: "warn", text: data.error || "Invitations could not be sent." };
-      } else if (data.attempted === 0) {
+      } else if (attempted === 0) {
         notice_ = { cls: "muted", text: "Nothing to send: every guest already has an invitation." };
       } else {
         notice_ = {
-          cls: data.failed ? "warn" : "good",
-          text: data.sent + " sent, " + data.failed + " failed" + (data.failed ? " (see the email log; you can retry)." : "."),
+          cls: failed ? "warn" : "good",
+          text: sent + " sent, " + failed + " failed" + (failed ? " (see the email log; you can retry)." : "."),
         };
       }
     } catch (err) {

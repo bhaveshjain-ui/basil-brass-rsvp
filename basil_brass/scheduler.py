@@ -18,7 +18,7 @@ import threading
 from contextlib import closing
 from dataclasses import dataclass, field
 
-from . import clock, repository
+from . import budget, clock, repository
 from .ai import get_interpreter
 from .db import connect
 from .closing import finalize_due_events
@@ -49,8 +49,13 @@ def tick(conn=None, *, transport=None, receiver=None, interpreter=None) -> TickR
     own = conn is None
     conn = conn or connect()
     now = clock.now()
+    budget.start()
     result = TickResult(ran_at=now.isoformat(timespec="seconds"))
     try:
+        try:
+            repository.release_stale_claims(conn, now)
+        except Exception:
+            pass
         try:
             transport = transport or get_transport()
             receiver = receiver or get_receiver(conn)
