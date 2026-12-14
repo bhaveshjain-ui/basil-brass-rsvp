@@ -1,10 +1,12 @@
 name: scheduler
 
-# Vercel's free plan only runs cron once a day, so GitHub calls the app's scheduler endpoint instead.
-# GitHub's shortest schedule is every 5 minutes (runs can start a few minutes late under load).
+# Vercel's free plan only runs cron once a day, so this job keeps the app's scheduler running instead.
+# Each run stays alive for about 5 hours 40 minutes and calls the scheduler endpoint every 30 seconds; a new run is
+# queued every 30 minutes, so when one ends the next takes over (GitHub may start scheduled runs a few minutes late,
+# the queued run covers that gap). Free for public repositories.
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -14,15 +16,17 @@ concurrency:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 350
     steps:
-      - name: Call the scheduler endpoint
+      - name: Call the scheduler endpoint every 30 seconds
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           APP_URL: https://basil-brass-rsvp-seven.vercel.app
         run: |
-          code=$(curl -sS -o response.json -w "%{http_code}" --max-time 90 \
-            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick")
-          echo "HTTP $code"
-          cat response.json
-          test "$code" = "200"
+          end=$(( $(date +%s) + 20400 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 75 \
+              -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick" || echo 000)
+            echo "$(date -u +%T) HTTP $code"
+            sleep 30
+          done

@@ -121,6 +121,7 @@ def build_final_headcount(*, event_id: str, event_name: str, host_email: str, re
 
 {guest_lines}
 
+Total headcount: {report.total_headcount}
 Total confirmed headcount (including plus-ones): {report.total_headcount}
 
 {dietary}

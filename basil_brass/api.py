@@ -2,6 +2,7 @@
 
 No emails, no AI, no reminders yet.
 """
+import os
 import re
 import time
 import io
@@ -133,8 +134,28 @@ async def create_event(roster: UploadFile | None = File(None)):
     )
 
 
+def _tick_on_read() -> None:
+    """On hosts with no background thread (Vercel) the scheduler is also nudged whenever someone looks at the
+    dashboard, so reminders, replies and window closing never wait for the outside timer. At most one nudge per
+    20 seconds; any failure here is ignored (the page must still load)."""
+    if not (os.environ.get("VERCEL") or os.environ.get("BASIL_BRASS_TICK_ON_READ")):
+        return
+    try:
+        if not scheduler.automatic_sending_allowed():
+            return
+        with closing(connect()) as conn:
+            now = time.time()
+            if now < float(repository.get_setting(conn, "tick_lock_until") or 0):
+                return
+            repository.set_setting(conn, "tick_lock_until", str(now + 20))
+        scheduler.tick()
+    except Exception:
+        pass
+
+
 @app.get("/api/events")
 def list_events():
+    _tick_on_read()
     with closing(connect()) as conn:
         return {"events": repository.list_events(conn)}
 
@@ -174,6 +195,7 @@ def delete_event(id: str = Query(..., min_length=1)):
 @app.get("/api/event")
 def event_dashboard(id: str = Query(..., min_length=1)):
     """Dashboard data and guest list for one event (query parameter, so any Event ID is safe)."""
+    _tick_on_read()
     with closing(connect()) as conn:
         dashboard = repository.get_event_dashboard(conn, id)
         if dashboard is None:

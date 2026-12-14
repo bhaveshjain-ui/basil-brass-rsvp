@@ -26,7 +26,8 @@ STOP_RE = re.compile(
     r"|\bstop\s+(contacting|emailing|e-mailing|messaging|sending|writing|mailing|texting|calling)\b"
     r"|\bstop\s+(these|the|all|any)\s+(emails?|e-mails?|messages?|mails?|reminders?)\b"
     r"|\bunsubscribe\b|\bremove\s+me\b|\btake\s+me\s+off\b|\bopt[\s-]?out\b|\bleave\s+me\s+alone\b"
-    r"|\bno\s+more\s+(emails?|e-mails?|messages?|reminders?|mails?)\b|\bcease\s+(contacting|emailing)\b",
+    r"|\bno\s+more\s+(emails?|e-mails?|messages?|reminders?|mails?)\b|\bcease\s+(contacting|emailing)\b"
+    r"|^[\s\W]*stop[\s\W]*$",                  # the single word "STOP" (the standard opt-out keyword)
     _I)
 
 _ATTEND_VERB = r"(attend|come|make\s+it|join|be\s+there|be\s+present|participate|make\s+the)"
@@ -39,6 +40,7 @@ DECLINE_RE = re.compile(
     rf"|\b(unable|not\s+able)\s+to\s+{_ATTEND_VERB}\b"
     r"|\bnot\s+(be\s+)?(coming|attending|going|joining|able\s+to\s+attend|available)\b"
     r"|\b(have\s+to|need\s+to|must|will)\s+(decline|pass|skip)\b|\bdeclin(e|ing)\b"
+    r"|\bcount\s+me\s+out\b|\bi['’]?m\s+out\b|\bnot\s+for\s+me\b"
     r"|\bregret\s+to\s+(inform|say)\b|\b(have\s+to|will)\s+miss\b|\bgive\s+it\s+a\s+miss\b|\bskip\s+this\b"
     r"|\b(i['’]?d|i\s+would|we['’]?d|we\s+would)\s+(really\s+|have\s+)?(love|like)\s+to\s+(come|attend|join|be\s+there|make\s+it)\b[^.!?\n]{0,25}\bbut\b"
     # Hindi / Marathi: "I cannot come" (but not "pata nahi" = "don't know")
@@ -78,6 +80,7 @@ MAYBE_RE = re.compile(
 # Affirmative evidence.
 YES_RE = re.compile(
     r"\b(yes|yep|yeah|yup|sure|definitely|absolutely|confirm(ed)?|count\s+me\s+in|sounds\s+good|"
+    r"i['’]?m\s+in|i\s+am\s+in|i\s+accept|accepted|wouldn['’]?t\s+miss|can\s+make\s+it|will\s+attend|"
     r"attend(ing)?|be\s+there|see\s+you|will\s+join|i['’]?ll\s+join|joining|coming|i['’]?ll\s+come|will\s+come|"
     r"happy\s+to\s+(attend|come|join)|delighted|looking\s+forward|"
     r"bring(ing)?|plus[\s-]?one|accompanied|along\s+with|with\s+my|"

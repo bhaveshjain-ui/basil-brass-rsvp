@@ -18,7 +18,10 @@ _NUM = r"(\d+|" + "|".join(NUMBER_WORDS) + r")"
 
 _COUNTED = re.compile(rf"\b{_NUM}\s+(?:more\s+|other\s+|additional\s+)?({_PLURAL}|{_SINGULAR})\b", re.I)
 _SINGLE = re.compile(rf"\b({_SINGULAR})\b", re.I)
-_PLUS_ONE = re.compile(r"\bplus[\s-]?one\b|\+\s?1", re.I)
+_PLUS_ONE = re.compile(r"\bplus[\s-]?one\b|\+\s?1(?!\d)", re.I)
+_PLUS_N = re.compile(r"\+\s?([2-9]|10)\b")                                   # "+2"
+_OF_US = re.compile(rf"\b{_NUM}\s+of\s+us\b|\b(?:party|group|table)\s+of\s+{_NUM}\b"
+                    rf"|\b{_NUM}\s+(?:people\s+|persons\s+)?in\s+total\b|\bwe(?:['’]re|\s+are)\s+{_NUM}\b", re.I)
 _GROUP = re.compile(rf"\b(?:the|my|our|a\s+few|some|few|several)?\s*({_PLURAL}|family|parents|team)\b", re.I)
 _BARE_NO = re.compile(r"\s*(no|nope|nah|nahi|nahin|nako)\b(?!\s+(diet|allerg|restrict|preference|special|requirement|particular))", re.I)
 _WITH_SOMEONE = re.compile(r"\b(ke\s+sa+th|ke\s+sath|saath\s+mein|sath\s+mein|sobat|barobar)\b", re.I)
@@ -69,7 +72,16 @@ class RuleBasedInterpreter(Interpreter):
     def _plus_ones(text: str) -> tuple[int, bool]:
         if _ALONE.search(text) and not _COUNTED.search(text) and not _PLUS_ONE.search(text):
             return 0, False
+        # a stated party size ("3 of us", "party of 4") counts everyone, the guest included
+        m = _OF_US.search(text)
+        if m:
+            n = next(g for g in m.groups() if g).lower()
+            size = int(n) if n.isdigit() else NUMBER_WORDS.get(n, 1)
+            return max(size - 1, 0), False
         total, work = 0, text
+        for m in _PLUS_N.finditer(work):
+            total += int(m.group(1))
+        work = _PLUS_N.sub(" ", work)
         for m in _COUNTED.finditer(work):
             n = m.group(1).lower()
             total += int(n) if n.isdigit() else NUMBER_WORDS[n]
