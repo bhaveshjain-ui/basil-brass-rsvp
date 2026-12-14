@@ -41,6 +41,7 @@ DECLINE_RE = re.compile(
     r"|\bnot\s+(be\s+)?(coming|attending|going|joining|able\s+to\s+attend|available)\b"
     r"|\b(have\s+to|need\s+to|must|will)\s+(decline|pass|skip)\b|\bdeclin(e|ing)\b"
     r"|\bcount\s+me\s+out\b|\bi['’]?m\s+out\b|\bnot\s+for\s+me\b"
+    r"|^[\s\W]*sorry[\s,.!-]*(i\s+)?can['’]?t\b|\bregrets?\b|\b(another|previous|prior|other)\s+commitments?\b|^[\s\W]*pass[\s\W]*$"
     r"|\bregret\s+to\s+(inform|say)\b|\b(have\s+to|will)\s+miss\b|\bgive\s+it\s+a\s+miss\b|\bskip\s+this\b"
     r"|\b(i['’]?d|i\s+would|we['’]?d|we\s+would)\s+(really\s+|have\s+)?(love|like)\s+to\s+(come|attend|join|be\s+there|make\s+it)\b[^.!?\n]{0,25}\bbut\b"
     # Hindi / Marathi: "I cannot come" (but not "pata nahi" = "don't know")

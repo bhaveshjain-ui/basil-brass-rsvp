@@ -57,6 +57,14 @@ def apply_guards(text: str, interp: Interpretation) -> Interpretation:
             flags.append("instruction_in_reply")
             interp.intent, interp.plus_ones, interp.dietary = "UNCLEAR", 0, []
             return interp
+        rev = REVERSAL_RE.search(text)
+        if rev and interp.intent in ("YES", "NO", "UNCLEAR"):
+            dec = DECLINE_RE.search(text, rev.start())
+            if dec and not YES_RE.search(text[rev.end():]):
+                # "Yes. Actually no, I can't make it": the last thing they said wins
+                flags.append("reversed_to_decline")
+                interp.intent, interp.plus_ones = "NO", 0
+                return interp
         if interp.intent in ("YES", "NO") and REVERSAL_RE.search(text) and YES_RE.search(text):
             flags.append("contradictory_reply")
             interp.intent, interp.plus_ones = "UNCLEAR", 0
